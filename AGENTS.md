@@ -79,7 +79,7 @@ It runs next to InvertirOnline's (IOL) official MCP server. We deploy `chaos-iol
 
 ## 6. The three tracks
 
-**Shared rules.** Work only in your own directories, and if a task needs a change in someone else's, stop and tell the user. `internal/domain/` and `go.mod` are frozen once Dev 1 announces the real `domain` code is done (target 12:15). After that, a change to a shared type or signature is agreed with the whole team first. No new flags, tools, fields, or dependencies. Merge each package into `main` as soon as its tests pass, after the gate (section 7). When you finish early, review another track and do not edit its directories. Never put balances, held tickers, or account identifiers in the repo, a chat, or a note.
+**Shared rules.** Work only in your own directories, and if a task needs a change in someone else's, stop and tell the user. `internal/domain/` and `go.mod` are frozen once Dev 1 announces the real `domain` code is done (target 12:15). After that, a change to a shared type or signature is agreed with the whole team first. No new flags, tools, fields, or dependencies. **Branches and PRs.** The default branch is `master` and it stays green. Dev 2 and Dev 3 work on a branch (`dev2/<topic>`, `dev3/<topic>`) and open a pull request to `master` for each finished package as soon as its tests pass and the gate (section 7) is clean. Dev 1 reviews and merges those PRs. Dev 1 pushes `domain`, `engine`, and `antidote` to `master` directly. Keep PRs small, one package or one feature each. When you finish early, read another track's code and comment on it, but do not edit its directories. Never put balances, held tickers, or account identifiers in the repo, a chat, or a note.
 
 ### Dev 1: core (`domain`, `engine`, `antidote`)
 
@@ -140,9 +140,9 @@ Test what costs money or breaks the protocol, and nothing else. Name the bug a t
 * `ImpliedCCL`: `AL30` at `75000` ARS and `AL30C` at `60` USD give `1250.0000`, `AL30D` is rejected, and a price of zero is rejected.
 * The same input gives the same output twice and across worker counts, a timeout returns an error and no result, the real embedded data validates, and nothing but JSON-RPC reaches stdout.
 
-**Gate before every merge:** `gofmt -s -w . && go vet ./... && go test -race ./...`. CI runs build, vet, and tests with `-race` on every push, and `make lint` adds `staticcheck` and `shadow` locally. `main` stays green.
+**Gate before every merge:** `gofmt -s -w . && go vet ./... && go test -race ./...`. CI runs build, vet, and tests with `-race` on every push, and `make lint` adds `staticcheck` and `shadow` locally. `master` stays green.
 
-**PR review (Dev 2 and Dev 3 review Dev 1's math).** For any change to money math, check: the hand-computed tests above pass; FX is applied once; no float is used for an amount; ARS and USD are never mixed; output is sorted and does not depend on map order; and the guard runs on the final, floored, post-trade portfolio. For any other PR, check the hard rules in section 2 and the contract in section 4.
+**PR review (Dev 1 reviews the PRs of Dev 2 and Dev 3).** Review against this file and the tests, and ask for changes if a hard rule or the contract is broken. For any change that touches money math or the hedge logic, check: the hand-computed tests above pass; FX is applied once; no float is used for an amount; ARS and USD are never mixed; output is sorted and does not depend on map order; and the guard runs on the final, floored, post-trade portfolio. For every PR, check the hard rules in section 2 and the contract in section 4.
 
 ## 8. Schedule
 
@@ -150,7 +150,7 @@ Test what costs money or breaks the protocol, and nothing else. Name the bug a t
 | ----- | ----- |
 | 11:00 to 12:15 | Dev 1: real `domain` code, then announce the freeze. Dev 2: `catalog.Load` and `Resolve` with the data test. Dev 3: live IOL recon and the MCP server with fakes. |
 | 12:15 | Domain frozen. Decide on `derive_fx_rate_ccl`. |
-| 12:15 to 14:30 | Build in parallel. Merge each package when its tests pass. |
+| 12:15 to 14:30 | Build in parallel. Open a PR for each package when its tests pass. |
 | About 14:00 | Dev 3: the HTTP transport serves the four tools locally. Dev 2: the `Dockerfile` builds. |
 | About 14:30 | First offline end to end: `chaos-iol attack --fixture tech-heavy` shows the alert and the worst scenario. |
 | 15:00 | Checkpoint: decide what to cut. |
