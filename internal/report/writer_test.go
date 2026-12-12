@@ -83,3 +83,59 @@ func TestWriter_PathEscape(t *testing.T) {
 		})
 	}
 }
+
+// Rejecting names with a slash does not exercise os.Root. A symlink that is
+// already inside the directory and points outside does.
+func TestWriter_DoesNotFollowSymlinkOutside(t *testing.T) {
+	outside := filepath.Join(t.TempDir(), "victim.txt")
+	if err := os.WriteFile(outside, []byte("original"), 0o600); err != nil {
+		t.Fatalf("WriteFile(victim) error = %v; want nil", err)
+	}
+	dir := t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(dir, "link.html")); err != nil {
+		t.Fatalf("Symlink() error = %v; want nil", err)
+	}
+	w, err := NewWriter(dir)
+	if err != nil {
+		t.Fatalf("NewWriter() error = %v; want nil", err)
+	}
+	defer w.Close()
+
+	if _, err := w.Write("link.html", []byte("PWNED"), false); err == nil {
+		t.Error("Write(link.html, force=false) error = nil; want an error for an existing name")
+	}
+	if _, err := w.Write("link.html", []byte("PWNED"), true); err != nil {
+		t.Fatalf("Write(link.html, force=true) error = %v; want nil", err)
+	}
+	if got, _ := os.ReadFile(outside); string(got) != "original" {
+		t.Errorf("file outside the report directory = %q; want it untouched", got)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "link.html")); string(got) != "PWNED" {
+		t.Errorf("link.html inside the report directory = %q; want the new report", got)
+	}
+}
+
+func TestWriter_ForceLeavesNoTempFileAndKeepsPrivateMode(t *testing.T) {
+	dir := t.TempDir()
+	w, err := NewWriter(dir)
+	if err != nil {
+		t.Fatalf("NewWriter() error = %v; want nil", err)
+	}
+	defer w.Close()
+	for _, force := range []bool{false, true} {
+		if _, err := w.Write("r.html", []byte("x"), force); err != nil {
+			t.Fatalf("Write(force=%v) error = %v; want nil", force, err)
+		}
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("report directory has %d entries (%v); want only r.html", len(entries), err)
+	}
+	info, err := entries[0].Info()
+	if err != nil {
+		t.Fatalf("Info() error = %v; want nil", err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Errorf("report file mode = %v; want 0600", info.Mode().Perm())
+	}
+}
