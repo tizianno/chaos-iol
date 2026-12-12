@@ -47,7 +47,22 @@ export CHAOS_HTTP_TOKEN=<32 caracteres o más>
 ./bin/chaos-iol serve --http 127.0.0.1:8080       # o PORT=8080 ./bin/chaos-iol serve
 ```
 
-En claude.ai: *Add custom connector*, URL `https://TU-DOMINIO/mcp`, "No sign-in" y un header `authorization` con el valor `Bearer <token>`. Agregá también el conector de IOL (`https://mcp.invertironline.com`) en modo solo lectura o con confirmación de órdenes. `GET /healthz` responde sin token.
+En claude.ai: *Add custom connector*, URL `https://TU-DOMINIO/mcp` (**tiene que terminar en `/mcp`**; la raíz del dominio devuelve 404), "No sign-in" y un header `authorization` con el valor `Bearer <token>`. Agregá también el conector de IOL (`https://mcp.invertironline.com`) en modo solo lectura o con confirmación de órdenes. `GET /healthz` responde sin token.
+
+**Prueba rápida con un asistente, sin IOL.** Conectá el binario por stdio (configuración de arriba) y pegá este mensaje junto con el contenido de [`examples/tech-heavy.json`](examples/tech-heavy.json):
+
+> Usá chaos-iol con este portafolio. Corré `run_chaos_attack`, después `find_antidote` en modo `CASH_INJECTION` y en modo `ZERO_CASH_SWAP`, y mostrame la tabla Antes vs. Después de cada propuesta. No ejecutes ninguna orden.
+
+Resultado esperado:
+
+| Paso | Resultado |
+| --- | --- |
+| `run_chaos_attack` | Peor escenario `us_tech_crash`: −22,65 % (−US$ 2.265,03). Alerta de falsa diversificación activa |
+| `find_antidote`, `CASH_INJECTION` | Propuesta #1: comprar GLD por US$ 14.292,98. Lleva el peor escenario a −8,00 %, con un efecto lateral listado. Siguen XLE y KO |
+| `find_antidote`, `ZERO_CASH_SWAP` | Propuesta #1: vender 5 NVDA a US$ 200 y comprar GLD. Parcial: llega a −19,59 % |
+| `generate_chaos_report` | Reporte HTML (se guarda en el directorio de reportes por stdio) |
+
+La instancia desplegada por el equipo pide un token que no se publica. Para evaluar, usá stdio.
 
 **Herramientas MCP:** `list_chaos_scenarios`, `run_chaos_attack`, `find_antidote` (modos `CASH_INJECTION` y `ZERO_CASH_SWAP`) y `generate_chaos_report` (HTML). La entrada es plana:
 

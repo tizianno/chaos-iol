@@ -1,0 +1,13 @@
+{
+  "positions": [
+    {"symbol": "NVDA",  "quantity": "10", "market_value": "2000.00", "currency": "USD"},
+    {"symbol": "AAPL",  "quantity": "10", "market_value": "1800.00", "currency": "USD"},
+    {"symbol": "MSFT",  "quantity": "5",  "market_value": "1800.00", "currency": "USD"},
+    {"symbol": "AMZN",  "quantity": "10", "market_value": "1500.00", "currency": "USD"},
+    {"symbol": "GOOGL", "quantity": "8",  "market_value": "1200.00", "currency": "USD"},
+    {"symbol": "META",  "quantity": "3",  "market_value": "1200.00", "currency": "USD"}
+  ],
+  "cash_ars": "0",
+  "cash_usd": "500.00",
+  "fx_rate_ccl": "1762.00"
+}
