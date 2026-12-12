@@ -25,47 +25,53 @@ También hay un `Dockerfile` (binario estático, corre sin root) que escucha en 
 
 ## Uso
 
-**Prueba offline con datos sintéticos** (`tech-heavy`, `ars-heavy`, `balanced`, `unknown-ticker`):
+Se prueba con un **portafolio de ejemplo inventado**, sin datos reales y sin cuenta de IOL: seis acciones tecnológicas y US$ 500 en efectivo. Está en [`examples/tech-heavy.json`](examples/tech-heavy.json). El mensaje que se le pasa al asistente es siempre el mismo:
 
-```
-./bin/chaos-iol attack --fixture tech-heavy
-./bin/chaos-iol scenarios
-```
+> Usá chaos-iol para ver qué tan diversificado está este portafolio y qué debería hacer para cubrirme.
+>
+> (y se pega debajo el contenido de `examples/tech-heavy.json`)
 
-Con `tech-heavy`, el peor escenario es `us_tech_crash` (−22,65 %) y se dispara la alerta de falsa diversificación.
+### Opción 1: local
 
-**Servidor MCP por stdio** (Claude Desktop, Kiro, etc.):
+1. Compilá: `make build`.
+2. Conectá el binario a tu cliente MCP (Kiro, Claude Desktop, etc.):
 
-```json
-{ "mcpServers": { "chaos-iol": { "command": "/ruta/a/bin/chaos-iol", "args": ["serve"] } } }
-```
+   ```json
+   { "mcpServers": { "chaos-iol": { "command": "/ruta/a/bin/chaos-iol", "args": ["serve"] } } }
+   ```
+3. En un chat nuevo, pegá el mensaje de arriba con el portafolio de ejemplo.
+4. **Abrí el reporte HTML a mano.** El asistente te da la ruta del archivo (por defecto en `/tmp/chaos-iol/`). Abrilo en el navegador con doble clic, o con `xdg-open <ruta>` en Linux y `open <ruta>` en macOS.
 
-**Servidor HTTP**, necesario para claude.ai (se conecta desde la nube de Anthropic):
+Sin asistente, solo el diagnóstico: `./bin/chaos-iol attack --fixture tech-heavy`.
 
-```
-export CHAOS_HTTP_TOKEN=<32 caracteres o más>
-./bin/chaos-iol serve --http 127.0.0.1:8080       # o PORT=8080 ./bin/chaos-iol serve
-```
+### Opción 2: en claude.ai (servidor ya desplegado)
 
-En claude.ai: *Add custom connector*, URL `https://chaos-iol.onrender.com/mcp`. "No sign-in" y un header `authorization` con el valor `Bearer <token>`. Agregá también el conector de IOL (`https://mcp.invertironline.com`) en modo solo lectura o con confirmación de órdenes. `GET /healthz` responde sin token.
+1. En claude.ai: *Customize, Connectors, Add custom connector*.
+   - URL: `https://chaos-iol.onrender.com/mcp`
+   - Autenticación: **No sign-in**, y agregá el header `authorization` con el valor `Bearer 191db4216f0e7e602f1d0a9b09c1267495145a657086483479c12af27de7355c` (token de demo, válido solo durante la evaluación).
+2. En un chat nuevo, activá el conector (botón **+**, *Connectors*) y pegá el mensaje de arriba con el portafolio de ejemplo.
+3. El reporte aparece en la respuesta. No hay archivo que abrir.
 
-**Prueba rápida con un asistente.** Conectá el binario por stdio (configuración de arriba) y hacé una pregunta común, sin detallar los pasos. Alcanza con nombrar chaos-iol:
+La primera llamada puede tardar cerca de un minuto si el servidor estaba dormido.
 
-> Usá chaos-iol para ver qué tan diversificado está mi portafolio y qué debería hacer para cubrirme.
-
-- **Con IOL conectado**, el asistente lee tu portafolio solo.
-- **Sin IOL**, pegá además el contenido de [`examples/tech-heavy.json`](examples/tech-heavy.json).
-
-Hay que nombrar chaos-iol para que el asistente lo elija entre sus herramientas (en claude.ai, además, el conector tiene que estar activado en la conversación). Una vez que lo usa, el servidor le indica que corra el análisis completo (`run_chaos_attack`, `find_antidote` en los dos modos y `generate_chaos_report`) y que no opere sin tu confirmación. Cuántos pasos encadena depende del asistente. Con `tech-heavy` el resultado esperado es:
+### Resultado esperado
 
 | Paso | Resultado |
 | --- | --- |
-| `run_chaos_attack` | Peor escenario `us_tech_crash`: −22,65 % (−US$ 2.265,03). Alerta de falsa diversificación activa |
+| `run_chaos_attack` | Peor escenario: caída de la tecnología de EE.UU., −22,65 % (−US$ 2.265,03). Alerta de falsa diversificación |
 | `find_antidote`, `CASH_INJECTION` | Propuesta #1: comprar GLD por US$ 14.292,98. Lleva el peor escenario a −8,00 %, con un efecto lateral listado. Siguen XLE y KO |
 | `find_antidote`, `ZERO_CASH_SWAP` | Propuesta #1: vender 5 NVDA a US$ 200 y comprar GLD. Parcial: llega a −19,59 % |
-| `generate_chaos_report` | Reporte HTML (se guarda en el directorio de reportes por stdio) |
+| `generate_chaos_report` | Reporte HTML |
 
-La instancia desplegada por el equipo pide un token que no se publica. Para evaluar, usá stdio.
+Hay que nombrar chaos-iol en el mensaje para que el asistente lo elija. Cuántos pasos encadena depende del asistente, y no opera sin tu confirmación.
+
+### Con tu cuenta real de IOL
+
+Agregá también el conector de IOL (`https://mcp.invertironline.com`, modo solo lectura o con confirmación de órdenes) y pedí lo mismo sin pegar el JSON: el asistente lee tu portafolio solo. Con datos reales, usá un servidor propio o el modo local.
+
+### Referencia
+
+**Servidor propio:** para desplegar tu propia instancia, usá el `Dockerfile` y las opciones `--http`, `PORT` y `CHAOS_HTTP_TOKEN` de la tabla de Configuración. claude.ai necesita una URL pública con HTTPS.
 
 **Herramientas MCP:** `list_chaos_scenarios`, `run_chaos_attack`, `find_antidote` (modos `CASH_INJECTION` y `ZERO_CASH_SWAP`) y `generate_chaos_report` (HTML). La entrada es plana:
 
