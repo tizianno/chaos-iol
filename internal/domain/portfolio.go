@@ -56,8 +56,3 @@ func NewPortfolio(raw RawPortfolio) (Portfolio, error) {
 func Convert(m Money, to Currency, rate decimal.Decimal) (Money, error) {
 	return Money{}, errors.New("not implemented")
 }
-
-// ToFloat converts a decimal to float64, rejecting NaN and Inf.
-func ToFloat(d decimal.Decimal) (float64, error) {
-	return 0, errors.New("not implemented")
-}

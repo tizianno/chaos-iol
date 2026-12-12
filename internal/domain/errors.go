@@ -21,6 +21,10 @@ var ErrLimitExceeded = errors.New("request limit exceeded")
 // context error.
 var ErrTimeout = errors.New("run timed out or was cancelled")
 
+// ErrNonFinite is returned when a computed float is NaN or infinite, so it
+// never reaches an output.
+var ErrNonFinite = errors.New("result is not a finite number")
+
 // FieldError describes one invalid input field. MCP maps it to invalid_input.
 type FieldError struct {
 	Field  string

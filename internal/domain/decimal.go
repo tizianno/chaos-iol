@@ -2,6 +2,7 @@ package domain
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/shopspring/decimal"
 )
@@ -28,4 +29,21 @@ func CheckDecimal(field string, d decimal.Decimal) error {
 		}
 	}
 	return nil
+}
+
+// ToFloat converts a decimal to float64 for ratio math. The input must already
+// have passed CheckDecimal, so it always fits. The closest float is what we
+// want, so the exactness flag is ignored.
+func ToFloat(d decimal.Decimal) float64 {
+	f, _ := d.Float64()
+	return f
+}
+
+// FromFloat converts a computed float back to a decimal. It is the one place
+// where a NaN or Inf result is stopped before it can reach an output.
+func FromFloat(f float64) (decimal.Decimal, error) {
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return decimal.Decimal{}, ErrNonFinite
+	}
+	return decimal.NewFromFloat(f), nil
 }

@@ -2,6 +2,7 @@ package domain
 
 import (
 	"errors"
+	"math"
 	"testing"
 
 	"github.com/shopspring/decimal"
@@ -42,5 +43,23 @@ func TestCheckDecimal(t *testing.T) {
 				t.Errorf("CheckDecimal(%s) error = %v; want *FieldError for market_value", tt.name, err)
 			}
 		})
+	}
+}
+
+// A NaN from a bad division must stop here instead of becoming "NaN" in JSON.
+func TestFromFloat(t *testing.T) {
+	t.Parallel()
+
+	for _, in := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
+		if _, err := FromFloat(in); !errors.Is(err, ErrNonFinite) {
+			t.Errorf("FromFloat(%v) error = %v; want ErrNonFinite", in, err)
+		}
+	}
+	got, err := FromFloat(-0.1125)
+	if err != nil {
+		t.Fatalf("FromFloat(-0.1125) error = %v; want nil", err)
+	}
+	if want := decimal.RequireFromString("-0.1125"); !got.Equal(want) {
+		t.Errorf("FromFloat(-0.1125) = %s; want %s", got, want)
 	}
 }
