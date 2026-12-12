@@ -49,11 +49,14 @@ export CHAOS_HTTP_TOKEN=<32 caracteres o más>
 
 En claude.ai: *Add custom connector*, URL `https://TU-DOMINIO/mcp` (**tiene que terminar en `/mcp`**; la raíz del dominio devuelve 404), "No sign-in" y un header `authorization` con el valor `Bearer <token>`. Agregá también el conector de IOL (`https://mcp.invertironline.com`) en modo solo lectura o con confirmación de órdenes. `GET /healthz` responde sin token.
 
-**Prueba rápida con un asistente, sin IOL.** Conectá el binario por stdio (configuración de arriba) y pegá este mensaje junto con el contenido de [`examples/tech-heavy.json`](examples/tech-heavy.json):
+**Prueba rápida con un asistente.** Conectá el binario por stdio (configuración de arriba) y hacé una pregunta común, sin nombrar ninguna herramienta:
 
-> Usá chaos-iol con este portafolio. Corré `run_chaos_attack`, después `find_antidote` en modo `CASH_INJECTION` y en modo `ZERO_CASH_SWAP`, y mostrame la tabla Antes vs. Después de cada propuesta. No ejecutes ninguna orden.
+> ¿Qué tan diversificado está mi portafolio? ¿Qué debería hacer para cubrirme?
 
-Resultado esperado:
+- **Con IOL conectado**, el asistente lee tu portafolio solo.
+- **Sin IOL**, pegá además el contenido de [`examples/tech-heavy.json`](examples/tech-heavy.json).
+
+El servidor le indica al asistente que corra el análisis completo ante una pregunta así (`run_chaos_attack`, `find_antidote` en los dos modos y `generate_chaos_report`) y que no opere sin tu confirmación. Cuántos pasos encadena depende del asistente. Con `tech-heavy` el resultado esperado es:
 
 | Paso | Resultado |
 | --- | --- |
