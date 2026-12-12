@@ -18,7 +18,6 @@ const (
 	SwapMaxFractionCash = 1.00
 	GuardTolerance      = 0.005
 	DominantBetaMax     = 0.30
-	DefaultTau          = -0.08
 )
 
 // Optimizer proposes hedges. It never places orders.
