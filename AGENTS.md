@@ -89,7 +89,7 @@ Dev 1 works from the lead's full specification (formulas, scenario math, and the
 1. **Real `domain` code, by about 12:15.** `NormalizeSymbol`, the decimal bounds, `NewPortfolio` (every rejection in section 4), `Convert`, `ToFloat`, and `ImpliedCCL`. Then announce "domain frozen".
 2. **`engine.Run`.** Valuation, return translation with FX, aggregation, worst scenario, loss attribution, concentration and the false-diversification alert, a bounded runner with timeout, and panic recovery. Test it with a small fake `ProfileResolver` until the catalog lands. Remove the placeholder `workerGroup` alias when the real runner uses `errgroup`.
 3. **`antidote.Find`.** `CASH_INJECTION`, `ZERO_CASH_SWAP` (idle cash first, then the top 2 losing positions), rounding with quotes, the guard on the final executed portfolio, ranking, and the two non-error statuses. The residual of a swap is credited to `CASH_USD`, or to the source cash line when funded from cash.
-4. **Check against the real data** when `catalog.Load` works: `tech-heavy` triggers the alert, its worst scenario is `us_tech_crash`, and `find_antidote` returns `PROPOSALS` with GLD among them. In `CASH_INJECTION` mode, peso instruments such as `S29E7` and `FCI_MM_ARS` are rejected by the guard, because at the size the formula needs they break `fx_jump_25`. In `ZERO_CASH_SWAP` mode the 50% cap keeps the size small, so they can appear as partial proposals with a side effect listed.
+4. **Check against the real data** when `catalog.Load` works: `tech-heavy` triggers the alert, its worst scenario is `us_tech_crash`, and `find_antidote` returns `PROPOSALS` with GLD among them. In `CASH_INJECTION` mode, peso instruments such as `S29E7` and `PRCPPEB` are rejected by the guard, because at the size the formula needs they break `fx_jump_25`. In `ZERO_CASH_SWAP` mode the 50% cap keeps the size small, so they can appear as partial proposals with a side effect listed.
 
 **Done when:** the mandatory tests pass and `chaos-iol attack --fixture tech-heavy` shows the alert and the worst scenario.
 
@@ -114,7 +114,7 @@ Dev 1 works from the lead's full specification (formulas, scenario math, and the
 
 7. **Dockerfile and deploy.** After the report writer. A multi-stage `Dockerfile` that builds a static binary (`CGO_ENABLED=0`, `-trimpath`) into a minimal image, runs as a non-root user, and starts `chaos-iol serve --http` using the `PORT` the platform provides. Pick a hosting platform that gives a public HTTPS URL and terminates TLS, or use a tunnel such as `cloudflared` for the demo. Set `CHAOS_HTTP_TOKEN` as a platform secret, never in the image, the repo, or the logs. Check `/healthz` once it is up, and write the steps in the README together with Dev 3. Add a `.dockerignore` (`.git`, `.env*`, `local/`, `*.private.json`, `bin/`) so secrets and history never enter the build context, and inject the version with `-ldflags "-X main.version=..."` from a build argument so the image does not report `dev`.
 
-Rename the placeholder `FCI_MM_ARS` in `assets_byma.json` and `antidotes.json` when Dev 3 reports the real code of an ARS money-market fund. Catalog growth only if everything else is green.
+The ARS money-market fund is `PRCPPEB` in `assets_byma.json` and `antidotes.json`. Catalog growth only if everything else is green.
 
 **Done when:** the data test passes, the fixtures load, an HTML file for `tech-heavy` opens offline, and the container builds and answers `/healthz`.
 

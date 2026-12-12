@@ -426,8 +426,8 @@
       "is_antidote": false
     },
     {
-      "symbol": "FCI_MM_ARS",
-      "name": "ARS money market fund",
+      "symbol": "PRCPPEB",
+      "name": "Premier Renta Corto Plazo En Pesos",
       "class": "MONEY_MARKET_ARS",
       "native_currency": "ARS",
       "settlement": "CI",
