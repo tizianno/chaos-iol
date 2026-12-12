@@ -17,8 +17,8 @@ func TestLoad_RealEmbeddedFiles(t *testing.T) {
 	}
 
 	scenarios := c.Scenarios()
-	if len(scenarios) != 5 {
-		t.Fatalf("expected 5 scenarios, got %d", len(scenarios))
+	if len(scenarios) != 6 {
+		t.Fatalf("expected 6 scenarios, got %d", len(scenarios))
 	}
 
 	antidotes := c.Antidotes()
