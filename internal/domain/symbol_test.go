@@ -1,6 +1,10 @@
 package domain
 
-import "testing"
+import (
+	"errors"
+	"strings"
+	"testing"
+)
 
 // Duplicate detection and catalog lookup both depend on this one function,
 // so a wrong strip would merge or split real positions.
@@ -53,6 +57,7 @@ func TestCheckSymbol(t *testing.T) {
 		{"escape sequence", "AL30\x1b[31m", true},
 		{"newline", "AL30\nFAKE", true},
 		{"accented letter", "ÑANDU", true},
+		{"long s that upper-cases to S", "ſPY", true},
 		{"too long", "ABCDEFGHIJKLMNOPQRSTU", true},
 	}
 	for _, tt := range tests {
@@ -63,6 +68,19 @@ func TestCheckSymbol(t *testing.T) {
 				t.Errorf("checkSymbol(%q) error = %v; wantErr %v", tt.in, err, tt.wantErr)
 			}
 		})
+	}
+}
+
+// A long symbol with a character that is not allowed should be told about the
+// character, which is the real problem, and not about its length.
+func TestCheckSymbol_ReportsTheCharacterBeforeTheLength(t *testing.T) {
+	t.Parallel()
+
+	in := "ÑÑÑÑÑÑÑÑÑÑÑÑ" // 12 characters, 24 bytes
+	err := checkSymbol("symbol", in, NormalizeSymbol(in))
+	var fe *FieldError
+	if !errors.As(err, &fe) || !strings.Contains(fe.Reason, "may only contain") {
+		t.Errorf("checkSymbol(%q) error = %v; want the allowed-characters message", in, err)
 	}
 }
 
