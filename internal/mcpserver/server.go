@@ -97,9 +97,25 @@ func (s *Server) Run(ctx context.Context) error {
 	return nil
 }
 
+// serverInstructions tells a host what to do when the user asks about their
+// portfolio in a vague way, so one short question runs the whole analysis. The
+// confirmation rule is part of it: the host never places an order on its own.
+const serverInstructions = "chaos-iol stress-tests an investment portfolio. " +
+	"When the user asks about the risk, diversification or protection of their portfolio, even in a vague way, run the whole analysis and do not ask for details first. " +
+	"Read the portfolio, the cash and the CCL rate from IOL's MCP yourself; do not ask the user to paste them. " +
+	"Then: (1) call run_chaos_attack; " +
+	"(2) call find_antidote in both modes, CASH_INJECTION and ZERO_CASH_SWAP, first without quotes to learn which instruments are proposed, " +
+	"then fetch their prices from IOL's get_asset_quote and call it again with quotes so the quantities are whole units; " +
+	"(3) call generate_chaos_report and show the HTML to the user; " +
+	"(4) present the worst scenario, the false-diversification diagnosis, every warning, and each proposal with its Before vs After table and its side effects. " +
+	"If a holding is not in the catalog, say its risk is not measured. " +
+	"chaos-iol only proposes: place an order through IOL's MCP only after the user explicitly confirms it. " +
+	"This is a stress test, not investment advice."
+
 // newMCPServer registers the four tools. Both transports share it.
 func (s *Server) newMCPServer() (*mcp.Server, error) {
-	srv := mcp.NewServer(&mcp.Implementation{Name: "chaos-iol", Version: s.version}, nil)
+	srv := mcp.NewServer(&mcp.Implementation{Name: "chaos-iol", Version: s.version},
+		&mcp.ServerOptions{Instructions: serverInstructions})
 	if err := add(srv, s, toolListScenarios, s.listScenarios); err != nil {
 		return nil, err
 	}

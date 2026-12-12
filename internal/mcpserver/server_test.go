@@ -492,3 +492,17 @@ func TestReportHTTPModeOmitsAnOversizedReport(t *testing.T) {
 		})
 	}
 }
+
+// Bug it catches: a host that only sees the tool list has no cue to run the
+// whole analysis from a vague question, and nothing in the instructions would
+// stop it from treating a proposal as an order.
+func TestServerInstructionsCoverTheFlowAndTheConfirmationRule(t *testing.T) {
+	t.Parallel()
+	cs := connect(t, Deps{Attacker: &fakeAttacker{}, Scenarios: fakeScenarios{}, Finder: fakeFinder{}, Reports: &fakeReports{}})
+	got := cs.InitializeResult().Instructions
+	for _, want := range []string{toolRunAttack.name, toolFindAntidote.name, toolGenerateReport.name, "CASH_INJECTION", "ZERO_CASH_SWAP", "only after the user explicitly confirms"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("InitializeResult().Instructions does not contain %q", want)
+		}
+	}
+}
