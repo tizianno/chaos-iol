@@ -86,6 +86,35 @@ func TestFind_TechHeavyWithRealData(t *testing.T) {
 	}
 }
 
+// No swap reaches the target (the 50% cap), so the one that improves the most
+// goes first. Swapping a little idle cash into gold would be a cosmetic #1.
+func TestFind_TechHeavySwapRanksTheBiggestImprovementFirst(t *testing.T) {
+	t.Parallel()
+
+	opt, p, _ := realOptimizer(t, "tech-heavy")
+	got := findReal(t, opt, p, domain.ModeZeroCashSwap, nil)
+	if got.Status != domain.StatusProposals || len(got.Proposals) < 2 {
+		t.Fatalf("Find(swap) = %s, %d proposals; want at least 2 proposals", got.Status, len(got.Proposals))
+	}
+	gain := func(pr domain.Proposal) float64 {
+		for _, row := range pr.Matrix {
+			if row.ScenarioID == pr.TargetScenarioID {
+				return row.DrawdownAfter - row.DrawdownBefore
+			}
+		}
+		t.Fatalf("proposal %s has no matrix row for %s", pr.Antidote, pr.TargetScenarioID)
+		return 0
+	}
+	if got.Proposals[0].SourceKind != domain.SourcePosition {
+		t.Errorf("Find(swap) first source = %s %s; want a position, which improves the most", got.Proposals[0].SourceKind, got.Proposals[0].SourceSymbol)
+	}
+	for i := 1; i < len(got.Proposals); i++ {
+		if got.Proposals[i].Partial && gain(got.Proposals[i]) > gain(got.Proposals[0])+1e-9 {
+			t.Errorf("proposal #%d improves %v, more than #1 with %v; want partial proposals ordered by improvement", i+1, gain(got.Proposals[i]), gain(got.Proposals[0]))
+		}
+	}
+}
+
 // A budget of 5000 caps the hedge, so it cannot reach the target and says so.
 func TestFind_BudgetMakesTheHedgePartial(t *testing.T) {
 	t.Parallel()
