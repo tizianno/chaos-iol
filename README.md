@@ -47,16 +47,16 @@ export CHAOS_HTTP_TOKEN=<32 caracteres o más>
 ./bin/chaos-iol serve --http 127.0.0.1:8080       # o PORT=8080 ./bin/chaos-iol serve
 ```
 
-En claude.ai: *Add custom connector*, URL `https://TU-DOMINIO/mcp` (**tiene que terminar en `/mcp`**; la raíz del dominio devuelve 404), "No sign-in" y un header `authorization` con el valor `Bearer <token>`. Agregá también el conector de IOL (`https://mcp.invertironline.com`) en modo solo lectura o con confirmación de órdenes. `GET /healthz` responde sin token.
+En claude.ai: *Add custom connector*, URL `https://chaos-iol.onrender.com/mcp`. "No sign-in" y un header `authorization` con el valor `Bearer <token>`. Agregá también el conector de IOL (`https://mcp.invertironline.com`) en modo solo lectura o con confirmación de órdenes. `GET /healthz` responde sin token.
 
-**Prueba rápida con un asistente.** Conectá el binario por stdio (configuración de arriba) y hacé una pregunta común, sin nombrar ninguna herramienta:
+**Prueba rápida con un asistente.** Conectá el binario por stdio (configuración de arriba) y hacé una pregunta común, sin detallar los pasos. Alcanza con nombrar chaos-iol:
 
-> ¿Qué tan diversificado está mi portafolio? ¿Qué debería hacer para cubrirme?
+> Usá chaos-iol para ver qué tan diversificado está mi portafolio y qué debería hacer para cubrirme.
 
 - **Con IOL conectado**, el asistente lee tu portafolio solo.
 - **Sin IOL**, pegá además el contenido de [`examples/tech-heavy.json`](examples/tech-heavy.json).
 
-El servidor le indica al asistente que corra el análisis completo ante una pregunta así (`run_chaos_attack`, `find_antidote` en los dos modos y `generate_chaos_report`) y que no opere sin tu confirmación. Cuántos pasos encadena depende del asistente. Con `tech-heavy` el resultado esperado es:
+Hay que nombrar chaos-iol para que el asistente lo elija entre sus herramientas (en claude.ai, además, el conector tiene que estar activado en la conversación). Una vez que lo usa, el servidor le indica que corra el análisis completo (`run_chaos_attack`, `find_antidote` en los dos modos y `generate_chaos_report`) y que no opere sin tu confirmación. Cuántos pasos encadena depende del asistente. Con `tech-heavy` el resultado esperado es:
 
 | Paso | Resultado |
 | --- | --- |
