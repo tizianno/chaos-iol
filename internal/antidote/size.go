@@ -1,6 +1,8 @@
 package antidote
 
 import (
+	"math"
+
 	"github.com/shopspring/decimal"
 
 	"github.com/tizianno/chaos-iol/internal/domain"
@@ -36,4 +38,47 @@ func sizeInjection(v0, dV, tau, ra float64, budget *decimal.Decimal) (sizing, bo
 		return sizing{amount: *budget, partial: true}, true, nil
 	}
 	return sizing{amount: amount}, true, nil
+}
+
+// swapSizing is how much of a source to sell. steps counts SwapStep units
+// (1% each) of the source's value, so there is no float drift in the loop.
+// amount may be zero when a budget of zero leaves nothing to trade.
+type swapSizing struct {
+	steps   int64
+	amount  decimal.Decimal // USD, unrounded
+	partial bool            // true when a cap stops it short of the target
+}
+
+// sizeSwap sizes a hedge paid by selling part of a source, with no new money.
+//
+// Moving M from a source that returns r_src into an asset that returns r_a
+// changes the loss by M*(r_a - r_src) and leaves V0 as it is. Asking for tau:
+//
+//	M     = (tau*V0 - dV) / (r_a - r_src)
+//	x_min = ceil_to_step(M / V_src, 0.01)
+//
+// The amount sold is x * V_src, with x in whole steps from 1% up to
+// maxFraction. If x_min is above that cap, or the amount is above the budget,
+// it uses the largest step allowed and marks the result partial. It returns
+// false when r_a <= r_src, because then the swap cannot help.
+func sizeSwap(v0, dV, tau, ra, rsrc float64, vsrc decimal.Decimal, maxFraction float64, budget *decimal.Decimal) (swapSizing, bool) {
+	if ra <= rsrc {
+		return swapSizing{}, false
+	}
+	maxSteps := int64(math.Round(maxFraction / SwapStep))
+	if budget != nil {
+		// Whole steps whose amount fits in the budget: floor(budget / (vsrc / 100)).
+		fits, _ := budget.Mul(decimal.NewFromInt(100)).QuoRem(vsrc, 0)
+		maxSteps = min(maxSteps, fits.IntPart())
+	}
+
+	needed := (tau*v0 - dV) / (domain.ToFloat(vsrc) * (ra - rsrc)) // x_min, as a fraction
+	// The small subtraction keeps a value like 0.12000000000000001 from costing an extra step.
+	minSteps := max(1, int64(math.Ceil(needed/SwapStep-1e-9)))
+
+	steps, partial := minSteps, false
+	if minSteps > maxSteps {
+		steps, partial = maxSteps, true
+	}
+	return swapSizing{steps: steps, amount: vsrc.Mul(decimal.New(steps, -2)), partial: partial}, true
 }
