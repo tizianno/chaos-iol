@@ -39,9 +39,10 @@ type verdict struct {
 //
 // The last rule stops a hedge from creating a new worst scenario that is worse
 // than the one it fixed. A scenario that gets worse and stays above its floor
-// is allowed, and is listed in sideEffects. ids, before, and after have the
-// same order, and worst is the index of s*.
-func guard(ids []string, before, after []float64, worst int, tau float64) verdict {
+// is allowed, and is listed in sideEffects, by scenario name so a reader with
+// no finance background can follow it. names, before, and after have the same
+// order, and worst is the index of s*.
+func guard(names []string, before, after []float64, worst int, tau float64) verdict {
 	if !(after[worst] > before[worst]) {
 		return verdict{rejection: rejectedNoImprovement}
 	}
@@ -52,7 +53,7 @@ func guard(ids []string, before, after []float64, worst int, tau float64) verdic
 	if lowest < before[worst] {
 		// A floor can still let one scenario fall a little below the old worst,
 		// so check the floors first to report the more specific reason.
-		for i := range ids {
+		for i := range names {
 			if i != worst && after[i] < min(tau, before[i])-GuardTolerance {
 				return verdict{rejection: rejectedFloor}
 			}
@@ -61,7 +62,7 @@ func guard(ids []string, before, after []float64, worst int, tau float64) verdic
 	}
 
 	var effects []string
-	for i, id := range ids {
+	for i, name := range names {
 		if i == worst {
 			continue
 		}
@@ -69,9 +70,9 @@ func guard(ids []string, before, after []float64, worst int, tau float64) verdic
 			return verdict{rejection: rejectedFloor}
 		}
 		if after[i] < before[i]-sideEffectEpsilon {
-			effects = append(effects, fmt.Sprintf("%s: drawdown goes from %+.2f%% to %+.2f%%", id, before[i]*100, after[i]*100))
+			effects = append(effects, fmt.Sprintf("%s: the change in your portfolio goes from %+.2f%% to %+.2f%%", name, before[i]*100, after[i]*100))
 		}
 	}
-	slices.Sort(effects) // each line starts with the scenario ID
+	slices.Sort(effects) // each line starts with the scenario name
 	return verdict{rejection: accepted, sideEffects: effects}
 }

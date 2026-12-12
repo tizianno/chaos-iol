@@ -61,7 +61,7 @@ func (o *Optimizer) Find(ctx context.Context, p domain.Portfolio, req domain.Ant
 	tau := req.TargetMaxDrawdown
 
 	if before.Scenarios[worst].DrawdownUSD >= tau {
-		reason := "the worst scenario already meets the target drawdown"
+		reason := "the worst situation we tested already stays within your loss target"
 		// A portfolio of unknown assets always looks fine, so say so here.
 		if share := engine.UnmeasuredShare(before.Lines); share > engine.UnmeasuredShareMax {
 			reason += ". Warning: " + engine.UnmeasuredNotice(share)

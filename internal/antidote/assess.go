@@ -48,7 +48,13 @@ func (o *Optimizer) assess(p domain.Portfolio, before engine.Evaluation, worst i
 	for i, s := range before.Scenarios {
 		ids[i], beforeDD[i], afterDD[i] = s.ID, s.DrawdownUSD, after.Scenarios[i].DrawdownUSD
 	}
-	v := guard(ids, beforeDD, afterDD, worst, tau)
+	// The effects are written for people, so the guard gets names, not IDs.
+	scenarios := o.engine.Scenarios()
+	names := make([]string, len(scenarios))
+	for i, sc := range scenarios {
+		names[i] = sc.Name
+	}
+	v := guard(names, beforeDD, afterDD, worst, tau)
 	if v.rejection != accepted {
 		return hedge{}, v.rejection, nil
 	}

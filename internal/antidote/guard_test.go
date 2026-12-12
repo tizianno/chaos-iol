@@ -52,7 +52,7 @@ func TestGuard_ListsSideEffects(t *testing.T) {
 	t.Parallel()
 
 	got := guard([]string{"A", "B", "C"}, []float64{-0.20, 0.0, -0.10}, []float64{-0.12, -0.003, -0.10 - 1e-12}, 0, -0.08)
-	want := []string{"B: drawdown goes from +0.00% to -0.30%"}
+	want := []string{"B: the change in your portfolio goes from +0.00% to -0.30%"}
 	if got.rejection != accepted || !slices.Equal(got.sideEffects, want) {
 		t.Errorf("guard() = %v, %v; want accepted with %v", got.rejection, got.sideEffects, want)
 	}
