@@ -78,12 +78,9 @@ func (e *Engine) Evaluate(p domain.Portfolio, trades []Trade) (Evaluation, error
 
 	ev := Evaluation{
 		TotalUSD:  b.totalUSD,
-		Lines:     make([]Line, 0, len(b.holdings)),
+		Lines:     b.lines(),
 		Scenarios: make([]ScenarioEval, 0, len(e.scenarios)),
 		SPOF:      b.concentration(),
-	}
-	for _, h := range b.holdings {
-		ev.Lines = append(ev.Lines, Line{Symbol: h.symbol, Profile: h.profile, ValueUSD: h.valueUSD})
 	}
 	for _, s := range e.scenarios {
 		o, scenarioErr := b.runScenario(s)

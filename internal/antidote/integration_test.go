@@ -3,6 +3,7 @@ package antidote
 import (
 	"context"
 	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,17 +20,23 @@ import (
 // breaks the demo shows up here.
 func realOptimizer(t *testing.T, fixture string) (*Optimizer, domain.Portfolio, *catalog.Catalog) {
 	t.Helper()
-	c, err := catalog.Load()
-	if err != nil {
-		t.Fatalf("catalog.Load() error = %v; want nil", err)
-	}
 	raw, ok := fixtures.Get(fixture)
 	if !ok {
 		t.Fatalf("fixtures.Get(%q) ok = false; want the fixture", fixture)
 	}
+	return realOptimizerFor(t, raw)
+}
+
+// realOptimizerFor is realOptimizer for a portfolio the test builds itself.
+func realOptimizerFor(t *testing.T, raw domain.RawPortfolio) (*Optimizer, domain.Portfolio, *catalog.Catalog) {
+	t.Helper()
+	c, err := catalog.Load()
+	if err != nil {
+		t.Fatalf("catalog.Load() error = %v; want nil", err)
+	}
 	p, err := domain.NewPortfolio(raw)
 	if err != nil {
-		t.Fatalf("NewPortfolio(%s) error = %v; want nil", fixture, err)
+		t.Fatalf("NewPortfolio() error = %v; want nil", err)
 	}
 	eng := engine.New(c.Scenarios(), c, 5*time.Second, 4, nil)
 	return New(eng, c, c.Antidotes(), nil), p, c
@@ -188,5 +195,30 @@ func TestFind_InvariantsOnEveryFixture(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// Bug it catches: a portfolio of assets the catalog does not know has no
+// measured risk, so it always met the target and was told "no hedge needed"
+// with no hint that nothing was measured.
+func TestFind_NoHedgeNeededWarnsWhenMostOfTheInvestmentIsUnmeasured(t *testing.T) {
+	t.Parallel()
+
+	unknown := domain.RawPortfolio{
+		Positions: []domain.Position{{Symbol: "ZZZUNKNOWN", Quantity: decimal.NewFromInt(1), MarketValue: decimal.NewFromInt(500), Currency: domain.USD}},
+		CashUSD:   decimal.NewFromInt(10000),
+		FXRateCCL: decimal.NewFromInt(1800),
+	}
+	opt, p, _ := realOptimizerFor(t, unknown)
+	got := findReal(t, opt, p, domain.ModeCashInjection, nil)
+	if got.Status != domain.StatusNoHedgeNeeded || !strings.Contains(got.Reason, "Warning: 100% of the invested value") {
+		t.Errorf("Find(unknown asset) = %s, %q; want NO_HEDGE_NEEDED with the coverage warning", got.Status, got.Reason)
+	}
+
+	// A portfolio the catalog knows gets no warning.
+	opt, p, _ = realOptimizer(t, "balanced")
+	got = findReal(t, opt, p, domain.ModeCashInjection, nil)
+	if got.Status != domain.StatusNoHedgeNeeded || strings.Contains(got.Reason, "Warning") {
+		t.Errorf("Find(balanced) = %s, %q; want NO_HEDGE_NEEDED with no warning", got.Status, got.Reason)
 	}
 }

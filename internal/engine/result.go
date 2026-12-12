@@ -60,10 +60,14 @@ func assemble(b book, ranked []outcome, base domain.Currency) domain.AttackResul
 	}
 }
 
-// warnings lists what the user must not take for granted. Holdings are sorted
-// by symbol, so the list has a fixed order.
+// warnings lists what the user must not take for granted. The coverage notice
+// comes first because it qualifies every number. Holdings are sorted by
+// symbol, so the rest has a fixed order.
 func warnings(b book, clamped []bool) []string {
 	out := make([]string, 0)
+	if share := UnmeasuredShare(b.lines()); share > UnmeasuredShareMax {
+		out = append(out, UnmeasuredNotice(share))
+	}
 	for i, h := range b.holdings {
 		switch h.profile.Resolution {
 		case domain.ResolvedFallback:
