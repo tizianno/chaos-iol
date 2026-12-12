@@ -7,18 +7,12 @@ import (
 	"github.com/tizianno/chaos-iol/internal/domain"
 )
 
-var defaultFXRateCCL = decimal.RequireFromString("1762.00")
-
-var fixtureNames = []string{
-	"tech-heavy",
-	"ars-heavy",
-	"balanced",
-	"unknown-ticker",
-}
+// fxRate is the synthetic CCL rate every fixture uses, in ARS per USD.
+func fxRate() decimal.Decimal { return decimal.RequireFromString("1762.00") }
 
 // Names lists the available fixtures in a fixed order.
 func Names() []string {
-	return append([]string(nil), fixtureNames...)
+	return []string{"tech-heavy", "ars-heavy", "balanced", "unknown-ticker"}
 }
 
 // Get returns a fixture by name.
@@ -66,7 +60,7 @@ func Get(name string) (domain.RawPortfolio, bool) {
 			},
 			CashARS:   decimal.Zero,
 			CashUSD:   decimal.RequireFromString("500.00"),
-			FXRateCCL: defaultFXRateCCL,
+			FXRateCCL: fxRate(),
 		}, true
 
 	case "ars-heavy":
@@ -105,7 +99,7 @@ func Get(name string) (domain.RawPortfolio, bool) {
 			},
 			CashARS:   decimal.RequireFromString("1000000.00"),
 			CashUSD:   decimal.RequireFromString("100.00"),
-			FXRateCCL: defaultFXRateCCL,
+			FXRateCCL: fxRate(),
 		}, true
 
 	case "balanced":
@@ -144,7 +138,7 @@ func Get(name string) (domain.RawPortfolio, bool) {
 			},
 			CashARS:   decimal.RequireFromString("500000.00"),
 			CashUSD:   decimal.RequireFromString("1000.00"),
-			FXRateCCL: defaultFXRateCCL,
+			FXRateCCL: fxRate(),
 		}, true
 
 	case "unknown-ticker":
@@ -171,7 +165,7 @@ func Get(name string) (domain.RawPortfolio, bool) {
 			},
 			CashARS:   decimal.Zero,
 			CashUSD:   decimal.RequireFromString("500.00"),
-			FXRateCCL: defaultFXRateCCL,
+			FXRateCCL: fxRate(),
 		}, true
 
 	default:
