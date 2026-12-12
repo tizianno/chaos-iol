@@ -12,32 +12,37 @@ const maxProposals = 3
 
 // rankHedges orders the hedges that passed the guard and keeps the best three.
 // The order is total, so the result never depends on the order the hedges were
-// found in, or on how many workers found them:
+// found in, or on how many workers found them. A hedge that reaches tau comes
+// before a partial one. Then the two groups use different criteria:
 //
-//  1. a hedge that reaches tau before a partial one
-//  2. funded by idle cash before selling a position
-//  3. less new capital
-//  4. a bigger improvement in the worst scenario
-//  5. a bigger drop in the factor concentration (HHI_factor)
-//  6. antidote symbol, ascending
-//  7. source symbol, ascending
+//	reaches tau:   cash before position, less capital, bigger improvement, bigger HHI drop
+//	partial:       bigger improvement, bigger HHI drop, cash before position, less capital
+//
+// Among hedges that reach tau, the funding source is the real choice, because
+// all of them do the job. Among partial ones, none does, so the one that gets
+// closest wins; otherwise a cash swap that barely moves the drawdown would be
+// proposal #1. The last two keys are the antidote symbol and the source
+// symbol, ascending.
 func rankHedges(hs []hedge) []hedge {
 	out := slices.Clone(hs)
 	slices.SortStableFunc(out, func(a, b hedge) int {
 		if c := cmp.Compare(boolRank(!a.reachesTau), boolRank(!b.reachesTau)); c != 0 {
 			return c
 		}
-		if c := cmp.Compare(boolRank(!a.fromCash), boolRank(!b.fromCash)); c != 0 {
-			return c
-		}
-		if c := a.capitalUSD.Cmp(b.capitalUSD); c != 0 {
-			return c
-		}
-		if c := cmp.Compare(b.improvement, a.improvement); c != 0 {
-			return c
-		}
-		if c := cmp.Compare(b.hhiGain, a.hhiGain); c != 0 {
-			return c
+		if a.reachesTau {
+			if c := compareFunding(a, b); c != 0 {
+				return c
+			}
+			if c := compareGain(a, b); c != 0 {
+				return c
+			}
+		} else {
+			if c := compareGain(a, b); c != 0 {
+				return c
+			}
+			if c := compareFunding(a, b); c != 0 {
+				return c
+			}
 		}
 		if c := cmp.Compare(a.proposal.Antidote, b.proposal.Antidote); c != 0 {
 			return c
@@ -45,6 +50,23 @@ func rankHedges(hs []hedge) []hedge {
 		return cmp.Compare(a.proposal.SourceSymbol, b.proposal.SourceSymbol)
 	})
 	return out[:min(len(out), maxProposals)]
+}
+
+// compareFunding puts idle cash before selling a position, then less capital.
+func compareFunding(a, b hedge) int {
+	if c := cmp.Compare(boolRank(!a.fromCash), boolRank(!b.fromCash)); c != 0 {
+		return c
+	}
+	return a.capitalUSD.Cmp(b.capitalUSD)
+}
+
+// compareGain puts the bigger improvement in the worst scenario first, then
+// the bigger drop in HHI_factor.
+func compareGain(a, b hedge) int {
+	if c := cmp.Compare(b.improvement, a.improvement); c != 0 {
+		return c
+	}
+	return cmp.Compare(b.hhiGain, a.hhiGain)
 }
 
 // boolRank sorts false before true.
