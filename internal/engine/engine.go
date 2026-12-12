@@ -5,10 +5,11 @@ package engine
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"log/slog"
+	"runtime"
 	"time"
-
-	"golang.org/x/sync/errgroup"
 
 	"github.com/tizianno/chaos-iol/internal/domain"
 )
@@ -36,16 +37,55 @@ type Engine struct {
 	logger    *slog.Logger
 }
 
-// workerGroup keeps the errgroup dependency until the real runner uses it.
-type workerGroup = errgroup.Group
+// DefaultTimeout bounds one run when the caller sets no timeout.
+const DefaultTimeout = 5 * time.Second
 
-// New builds an engine. The timeout and worker count come from config.
+// New builds an engine. A timeout or worker count of zero or less means the
+// default: DefaultTimeout and one worker per CPU.
 func New(scenarios []domain.Scenario, resolver ProfileResolver, timeout time.Duration, workers int, logger *slog.Logger) *Engine {
+	if timeout <= 0 {
+		timeout = DefaultTimeout
+	}
+	if workers <= 0 {
+		workers = runtime.GOMAXPROCS(0)
+	}
+	if logger == nil {
+		logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	}
 	return &Engine{scenarios: scenarios, resolver: resolver, timeout: timeout, workers: workers, logger: logger}
 }
 
-// Run stress-tests a validated portfolio. A timeout returns domain.ErrTimeout
-// and no partial result.
+// Run stress-tests a validated portfolio. A timeout or cancellation returns
+// domain.ErrTimeout and no partial result. An unknown scenario ID returns
+// domain.ErrUnknownScenario.
 func (e *Engine) Run(ctx context.Context, p domain.Portfolio, req domain.AttackRequest) (domain.AttackResult, error) {
-	return domain.AttackResult{}, errors.New("not implemented")
+	scenarios, err := selectScenarios(e.scenarios, req.ScenarioIDs)
+	if err != nil {
+		return domain.AttackResult{}, err
+	}
+	if len(scenarios) == 0 {
+		return domain.AttackResult{}, errors.New("no scenarios to run")
+	}
+	b, err := newBook(p, e.resolver)
+	if err != nil {
+		return domain.AttackResult{}, err
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, e.timeout)
+	defer cancel()
+	outcomes := make([]outcome, len(scenarios))
+	runErr := runIndexed(ctx, e.logger, len(scenarios), e.workers, func(i int) error {
+		o, scenarioErr := b.runScenario(scenarios[i])
+		outcomes[i] = o
+		return scenarioErr
+	})
+	if ctx.Err() != nil {
+		return domain.AttackResult{}, fmt.Errorf("%w: %w", domain.ErrTimeout, ctx.Err())
+	}
+	if runErr != nil {
+		return domain.AttackResult{}, runErr
+	}
+
+	rankOutcomes(outcomes, req.BaseCurrency)
+	return assemble(b, outcomes, req.BaseCurrency), nil
 }
