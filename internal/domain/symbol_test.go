@@ -33,3 +33,44 @@ func TestNormalizeSymbol(t *testing.T) {
 		})
 	}
 }
+
+// A symbol reaches reports and logs, so markup, spaces, and control characters
+// must be stopped at the boundary, in positions and in quotes alike.
+func TestCheckSymbol(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		in      string
+		wantErr bool
+	}{
+		{"plain ticker", "NVDA", false},
+		{"dollar species", "AL30D", false},
+		{"LECAP", "S29E7", false},
+		{"class share with a dot", "BRK.B", false},
+		{"markup", "<script>alert(1)</script>", true},
+		{"space inside", "AL 30", true},
+		{"escape sequence", "AL30\x1b[31m", true},
+		{"newline", "AL30\nFAKE", true},
+		{"accented letter", "ÑANDU", true},
+		{"too long", "ABCDEFGHIJKLMNOPQRSTU", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			err := checkSymbol("symbol", tt.in, NormalizeSymbol(tt.in))
+			if (err != nil) != tt.wantErr {
+				t.Errorf("checkSymbol(%q) error = %v; wantErr %v", tt.in, err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestSymbolIsCheckedInPositionsAndQuotes(t *testing.T) {
+	t.Parallel()
+
+	_, err := NewPortfolio(RawPortfolio{Positions: []Position{pos("<b>x</b>", "1", "100", USD)}, FXRateCCL: dec("1762")})
+	wantFieldError(t, "position with markup in the symbol", err)
+	_, err = NewAntidoteRequest(AntidoteRequest{Mode: ModeCashInjection, Quotes: []Quote{{Symbol: "G L D", Price: dec("10"), Currency: ARS}}})
+	wantFieldError(t, "quote with a space in the symbol", err)
+}

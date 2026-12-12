@@ -114,8 +114,8 @@ func checkQuotes(quotes []Quote) ([]Quote, error) {
 	for i, q := range quotes {
 		field := fmt.Sprintf("quotes[%d]", i)
 		symbol := NormalizeSymbol(q.Symbol)
-		if symbol == "" {
-			return nil, &FieldError{Field: field + ".symbol", Value: q.Symbol, Reason: "must not be empty"}
+		if err := checkSymbol(field+".symbol", q.Symbol, symbol); err != nil {
+			return nil, err
 		}
 		if _, dup := seen[symbol]; dup {
 			return nil, &FieldError{Field: field + ".symbol", Value: symbol, Reason: "duplicate after normalization; send one quote per symbol"}
