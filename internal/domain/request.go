@@ -81,8 +81,8 @@ func NewAntidoteRequest(req AntidoteRequest) (AntidoteRequest, error) {
 		return AntidoteRequest{}, &FieldError{Field: "target_max_drawdown", Value: fmt.Sprint(target), Reason: "must be a fraction between -1 and 0, such as -0.08"}
 	}
 	if req.MaxBudgetUSD != nil {
-		if err := checkAmount("max_budget_usd", *req.MaxBudgetUSD, true); err != nil {
-			return AntidoteRequest{}, err
+		if budgetErr := checkAmount("max_budget_usd", *req.MaxBudgetUSD, true); budgetErr != nil {
+			return AntidoteRequest{}, budgetErr
 		}
 	}
 	quotes, err := checkQuotes(req.Quotes)
