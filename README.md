@@ -47,6 +47,46 @@ Two things to check: your Claude plan must allow two custom connectors, and the 
 
 **Privacy.** On the deployed server your portfolio travels over the network, and whoever hosts it can see the traffic. `chaos-iol` stores nothing and logs no portfolio data. Use the synthetic fixtures for public demos.
 
+## Use it from OpenCode
+
+[OpenCode](https://opencode.ai/docs/mcp-servers/) can use both servers too. A remote server uses OAuth by default.
+
+1. **IOL's MCP server.** Add it and sign in with your IOL user and 2FA:
+
+   ```
+   opencode mcp add iol --url https://mcp.invertironline.com
+   opencode mcp list
+   ```
+
+   If `iol` shows `needs authentication`, open OpenCode, run `/mcps`, select `iol`, and sign in. The command line form is `opencode mcp auth iol`. Choose IOL's read-only or confirm-orders access mode for any test, never automatic.
+
+2. **`chaos-iol`, deployed.** It is a remote server that expects a bearer token, so turn OAuth off for it and send the token as a header. Set `CHAOS_HTTP_TOKEN` in your environment first. In `opencode.jsonc`:
+
+   ```jsonc
+   {
+     "$schema": "https://opencode.ai/config.json",
+     "mcp": {
+       "servers": {
+         "iol": { "type": "remote", "url": "https://mcp.invertironline.com" },
+         "chaos-iol": {
+           "type": "remote",
+           "url": "https://<host>/mcp",
+           "oauth": false,
+           "headers": { "Authorization": "Bearer {env:CHAOS_HTTP_TOKEN}" }
+         }
+       }
+     }
+   }
+   ```
+
+3. **`chaos-iol`, local (development).** OpenCode starts the binary over stdio:
+
+   ```
+   opencode mcp add chaos-iol -- /absolute/path/to/bin/chaos-iol serve
+   ```
+
+OpenCode's documentation describes the `mcp.servers` layout for its current version. An older version puts the server names directly under `mcp`, so check yours with `opencode mcp list`. None of these steps is tested against `chaos-iol` yet, because `serve` and the HTTP transport are not implemented.
+
 ## Run it locally (stdio)
 
 For development, `chaos-iol serve` speaks MCP over stdio, the way a local host such as Claude Desktop starts a server:
