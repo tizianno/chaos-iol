@@ -10,7 +10,12 @@ An AI assistant reads your portfolio from IOL's MCP and passes it to `chaos-iol`
 
 ## Status
 
-Work in progress (hackathon build). Only the package skeleton exists. `chaos-iol version` works; `serve`, `attack`, and `scenarios` print "not implemented" and exit with code 1.
+Work in progress (hackathon build). These parts run and are tested:
+
+- `chaos-iol version`, `scenarios`, and `attack --fixture NAME` (offline, synthetic data).
+- `chaos-iol serve` over stdio and over Streamable HTTP, with the four MCP tools.
+
+`find_antidote` and `generate_chaos_report` depend on the hedge optimizer, which is not merged yet, so they are not usable end to end. The claude.ai connector and the Docker image are not tested yet.
 
 ## Build
 
@@ -23,16 +28,60 @@ make tools        # installs pinned staticcheck, goimports, shadow
 make lint         # format, vet, shadow, staticcheck
 ```
 
-## Usage (planned)
+## Usage
 
 ```
 chaos-iol serve                           # MCP server over stdio
+chaos-iol serve --http ADDR               # MCP server over Streamable HTTP (needs CHAOS_HTTP_TOKEN)
 chaos-iol attack --fixture tech-heavy     # offline run on a synthetic portfolio
+chaos-iol attack --fixture tech-heavy --json
 chaos-iol scenarios                       # list the stress scenarios
 chaos-iol version
 ```
 
-The MCP server offers four tools: `list_chaos_scenarios`, `run_chaos_attack`, `find_antidote`, and `generate_chaos_report`.
+Fixtures: `tech-heavy`, `ars-heavy`, `balanced`, `unknown-ticker`. `attack --fixture tech-heavy` prints the worst scenario (`us_tech_crash`) and the false-diversification alert.
+
+Exit codes: `0` success, `1` runtime error, `2` usage or invalid input.
+
+Flags for `serve` and `attack`, each with an environment variable (the flag wins): `--timeout` (`CHAOS_TIMEOUT`, default `5s`), `--report-dir` (`CHAOS_REPORT_DIR`, default `<tmp>/chaos-iol`), `--log-level` (`CHAOS_LOG_LEVEL`, default `info`), and `--workers`. Logs go to stderr and never contain portfolio data.
+
+### MCP tools
+
+`list_chaos_scenarios`, `run_chaos_attack`, `find_antidote`, and `generate_chaos_report`. The input is flat: the portfolio fields are at the top level, with no `portfolio` object.
+
+```json
+{
+  "positions": [
+    {"symbol": "SPY", "quantity": "10", "market_value": "5000.00", "currency": "USD"}
+  ],
+  "cash_ars": "0",
+  "cash_usd": "1000.00",
+  "fx_rate_ccl": "1762.00"
+}
+```
+
+- Amounts, quantities, prices, and `fx_rate_ccl` are decimal **strings**. `fx_rate_ccl` is ARS per USD and is required.
+- Ratios and shocks are fractions: `-0.08` means -8%.
+- `run_chaos_attack` also takes the optional `scenario_ids` (default all) and `base_currency` (only `USD`).
+- `find_antidote` and `generate_chaos_report` also require `mode` (`CASH_INJECTION` or `ZERO_CASH_SWAP`) and take the optional `target_max_drawdown`, `max_budget_usd`, and `quotes` (`price` is per one unit).
+- `generate_chaos_report` over stdio needs `output_path` and writes the HTML inside the report directory. Over HTTP it returns the HTML inline and rejects `output_path` and `force`.
+- A rejected input comes back as a tool error with `kind`, `field`, and `message`.
+
+### HTTP mode
+
+```
+export CHAOS_HTTP_TOKEN=<at least 32 characters>
+chaos-iol serve --http 127.0.0.1:8080     # or set PORT=8080 and run: chaos-iol serve
+```
+
+- `--http ADDR` wins over `PORT`, which means `:PORT`. With neither, `serve` uses stdio.
+- `CHAOS_HTTP_TOKEN` is read from the environment only and must have at least 32 characters. Without it, `serve --http` exits with code 2. `--http-no-auth` skips the token for a local test and logs a warning.
+- `POST /mcp` needs `Authorization: Bearer <token>`. A missing or wrong token gets `401` with `WWW-Authenticate: Bearer`. The check runs before the in-flight limit, so a caller without the token never takes one of the 16 slots (more requests get `503` with `Retry-After: 1`).
+- `GET /healthz` returns `200` and `ok`, with no token.
+- Bodies over 1 MiB get `413`. On `SIGINT` or `SIGTERM` the server drains for up to 10 seconds.
+- The binary serves plain HTTP. TLS must be terminated by the host or a tunnel.
+
+Checked by hand on a local run: `/healthz` returned `200`, `POST /mcp` without a token returned `401`, and `tools/list` with the token returned the four tools.
 
 ## Use it from claude.ai
 
@@ -43,7 +92,7 @@ Claude connects to a custom connector from Anthropic's cloud, so `chaos-iol` run
 
 Then ask, for example: "Stress-test my IOL portfolio with chaos-iol and propose a hedge." The assistant reads the portfolio from IOL, calls `run_chaos_attack` and `find_antidote`, and shows the Before vs After table. It places an order only after you confirm.
 
-Two things to check: your Claude plan must allow two custom connectors, and the deployment must be set up (steps below, filled in once the deployment exists). Neither is tested against `chaos-iol` yet, because the HTTP transport is not implemented.
+Two things to check: your Claude plan must allow two custom connectors, and the deployment must be set up (steps below, filled in once the deployment exists). Neither is tested against `chaos-iol` in claude.ai yet; only the local HTTP checks above were run.
 
 **Privacy.** On the deployed server your portfolio travels over the network, and whoever hosts it can see the traffic. `chaos-iol` stores nothing and logs no portfolio data. Use the synthetic fixtures for public demos.
 
@@ -85,7 +134,7 @@ Two things to check: your Claude plan must allow two custom connectors, and the 
    opencode mcp add chaos-iol -- /absolute/path/to/bin/chaos-iol serve
    ```
 
-OpenCode's documentation describes the `mcp.servers` layout for its current version. An older version puts the server names directly under `mcp`, so check yours with `opencode mcp list`. None of these steps is tested against `chaos-iol` yet, because `serve` and the HTTP transport are not implemented.
+OpenCode's documentation describes the `mcp.servers` layout for its current version. An older version puts the server names directly under `mcp`, so check yours with `opencode mcp list`. None of these OpenCode steps is tested against `chaos-iol` yet.
 
 ## Run it locally (stdio)
 
@@ -102,11 +151,11 @@ For development, `chaos-iol serve` speaks MCP over stdio, the way a local host s
 }
 ```
 
-This shape is the usual one and is not tested against a specific host yet.
+This shape is the usual one. The stdio server itself is tested with the real binary (initialize, `tools/list`, one `run_chaos_attack` call, stdout carries only JSON-RPC), but it is not tested against a specific host.
 
 ## Deploy
 
-Set up by the team during the hackathon: a `Dockerfile` builds a static binary, and `chaos-iol serve --http` listens on the `PORT` the platform provides. TLS is terminated by the hosting platform or a tunnel. Set `CHAOS_HTTP_TOKEN` (at least 32 characters) as a platform secret.
+The `Dockerfile` builds a static binary (`--build-arg VERSION=...` sets the version) and starts `chaos-iol serve`, which listens on the `PORT` the platform provides (the image sets `PORT=8080`). The image and the hosting are not tested yet. TLS is terminated by the hosting platform or a tunnel. Set `CHAOS_HTTP_TOKEN` (at least 32 characters) as a platform secret.
 
 ## Notes
 
