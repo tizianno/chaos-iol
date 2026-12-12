@@ -79,6 +79,10 @@ type MatrixRow struct {
 }
 
 // Proposal is one hedge proposal. It is a proposal, never an order.
+//
+// For a swap funded by a position, SellQuantity is how many whole units of
+// SourceSymbol to sell and SellPriceUsed is the price per unit in USD the
+// quantity was sized with. Both are zero for any other source.
 type Proposal struct {
 	Antidote              string          `json:"antidote"`
 	SourceKind            SourceKind      `json:"source_kind"`
@@ -86,6 +90,8 @@ type Proposal struct {
 	AmountUSD             decimal.Decimal `json:"amount_usd"`
 	AmountARS             decimal.Decimal `json:"amount_ars"`
 	EstimatedQuantity     decimal.Decimal `json:"estimated_quantity"`
+	SellQuantity          decimal.Decimal `json:"sell_quantity"`
+	SellPriceUsed         decimal.Decimal `json:"sell_price_used"`
 	ResidualAmount        decimal.Decimal `json:"residual_amount"`
 	QuotePriceUsed        decimal.Decimal `json:"quote_price_used"`
 	QuantityRequiresQuote bool            `json:"quantity_requires_quote"`
