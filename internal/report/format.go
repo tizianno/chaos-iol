@@ -83,6 +83,12 @@ func quantityText(p domain.Proposal) string {
 	return p.EstimatedQuantity.String() + " units"
 }
 
+// sellText says which units of the source position the proposal sells.
+// Only a swap funded by a position sells units, so zero means no sale.
+func sellText(p domain.Proposal) string {
+	return fmt.Sprintf("%s units of %s at %s per unit", p.SellQuantity.String(), p.SourceSymbol, formatUSD(p.SellPriceUsed))
+}
+
 // partialText explains a partial proposal: it does not reach the target, and
 // it says how far it gets in the target scenario when that is known.
 func partialText(p domain.Proposal) string {
