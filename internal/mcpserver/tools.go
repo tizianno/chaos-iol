@@ -197,11 +197,37 @@ func (s *Server) findAntidote(ctx context.Context, in antidoteInput) (*mcp.CallT
 	return jsonResult(res)
 }
 
+// checkReportDelivery enforces the two delivery modes before any work runs:
+// HTTP returns the HTML inline and takes no path, while stdio writes a file and
+// needs one.
+func checkReportDelivery(httpDelivery bool, outputPath string, force bool) error {
+	if httpDelivery {
+		if outputPath != "" {
+			return &domain.FieldError{Field: "output_path", Value: outputPath,
+				Reason: "is not accepted over HTTP; the report is returned inline"}
+		}
+		if force {
+			return &domain.FieldError{Field: "force", Value: "true",
+				Reason: "is not accepted over HTTP; the report is returned inline"}
+		}
+		return nil
+	}
+	if outputPath == "" {
+		return &domain.FieldError{Field: "output_path", Value: "",
+			Reason: "is required over stdio; give a file name for the HTML report"}
+	}
+	return nil
+}
+
 // generateReport recomputes both results from the portfolio. The delivery mode
 // is fixed by cmd when it builds the server.
 func (s *Server) generateReport(ctx context.Context, in reportInput) (*mcp.CallToolResult, error) {
 	if s.deps.Attacker == nil || s.deps.Finder == nil || s.deps.Reports == nil {
 		return nil, errors.New("report dependencies are not configured")
+	}
+	httpDelivery := s.deps.Delivery == DeliveryHTTP
+	if err := checkReportDelivery(httpDelivery, in.OutputPath, in.Force); err != nil {
+		return nil, err
 	}
 	p, err := domain.NewPortfolio(in.raw())
 	if err != nil {
@@ -232,15 +258,7 @@ func (s *Server) generateReport(ctx context.Context, in reportInput) (*mcp.CallT
 	data := domain.ReportData{Attack: attack, Antidote: &antidote}
 	summary := executiveSummary(data)
 
-	if s.deps.Delivery == DeliveryHTTP {
-		if in.OutputPath != "" {
-			return nil, &domain.FieldError{Field: "output_path", Value: in.OutputPath,
-				Reason: "is not accepted over HTTP; the report is returned inline"}
-		}
-		if in.Force {
-			return nil, &domain.FieldError{Field: "force", Value: "true",
-				Reason: "is not accepted over HTTP; the report is returned inline"}
-		}
+	if httpDelivery {
 		html, rerr := s.deps.Reports.RenderHTML(data)
 		if rerr != nil {
 			return nil, rerr
@@ -255,10 +273,6 @@ func (s *Server) generateReport(ctx context.Context, in reportInput) (*mcp.CallT
 		return jsonResult(out)
 	}
 
-	if in.OutputPath == "" {
-		return nil, &domain.FieldError{Field: "output_path", Value: "",
-			Reason: "is required over stdio; give a file name for the HTML report"}
-	}
 	path, err := s.deps.Reports.WriteReport(data, in.OutputPath, in.Force)
 	if err != nil {
 		return nil, err

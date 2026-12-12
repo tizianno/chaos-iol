@@ -389,3 +389,56 @@ func TestReportHTTPModeWritesNoFile(t *testing.T) {
 		t.Fatal("CallTool() IsError = false; want true when output_path is sent over HTTP")
 	}
 }
+
+// A delivery-mode mistake must fail before the engine runs, or a caller waits
+// for a full stress test only to learn the field is not allowed.
+func TestReportRejectsDeliveryFieldsBeforeRunning(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		delivery Delivery
+		field    string
+		value    any
+	}{
+		{name: "http takes no path", delivery: DeliveryHTTP, field: "output_path", value: "report.html"},
+		{name: "http takes no force", delivery: DeliveryHTTP, field: "force", value: true},
+		{name: "stdio needs a path", delivery: DeliveryStdio, field: "output_path", value: nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			attacker := &fakeAttacker{result: domain.AttackResult{SchemaVersion: domain.SchemaVersion}}
+			deps := Deps{
+				Scenarios: fakeScenarios{},
+				Attacker:  attacker,
+				Finder:    fakeFinder{result: domain.AntidoteResult{SchemaVersion: domain.SchemaVersion, Status: domain.StatusNoHedgeNeeded}},
+				Reports:   &fakeReports{},
+				Delivery:  tt.delivery,
+			}
+			cs := connect(t, deps)
+			args := validAttackArgs()
+			args["mode"] = string(domain.ModeCashInjection)
+			if tt.value != nil {
+				args[tt.field] = tt.value
+			}
+			res, err := cs.CallTool(t.Context(), &mcp.CallToolParams{Name: toolGenerateReport.name, Arguments: args})
+			if err != nil {
+				t.Fatalf("CallTool() error = %v; want nil", err)
+			}
+			if !res.IsError {
+				t.Fatal("CallTool() IsError = false; want true")
+			}
+			var body toolErrorPayload
+			if err = json.Unmarshal([]byte(textOf(t, res)), &body); err != nil {
+				t.Fatalf("error body unmarshal error = %v; want nil", err)
+			}
+			if body.Field != tt.field {
+				t.Errorf("field = %q; want %q", body.Field, tt.field)
+			}
+			if attacker.calls != 0 {
+				t.Errorf("attacker calls = %d; want 0 before a delivery error", attacker.calls)
+			}
+		})
+	}
+}
