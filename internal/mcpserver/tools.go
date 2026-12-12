@@ -57,7 +57,8 @@ var (
 			"Units: amounts are decimal strings with an explicit currency; ratios and shocks are fractions, so -0.08 means -8%. " +
 			"quotes[].price is the price of one unit in the same scale as quantity. IOL's get_asset_quote returns lot_price per units_per_lot (usually 100) and unit_price; " +
 			"send unit_price, or divide lot_price by units_per_lot, and keep the price currency explicit. " +
-			"fx_rate_ccl is ARS per USD and must come from IOL's MCP or from the user; never estimate it.",
+			"fx_rate_ccl is ARS per USD and must come from IOL's MCP or from the user; never estimate it. " +
+			"This is a stress test, not investment advice.",
 	}
 	toolGenerateReport = toolDef{
 		name: "generate_chaos_report",
