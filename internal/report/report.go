@@ -190,6 +190,9 @@ func RenderTerminal(data domain.ReportData, color bool) (string, error) {
 			b.WriteString("\n")
 			writeLines(&b, wrapLines("", "  ", title, termWidth))
 			b.WriteString(fmt.Sprintf("  Amount:          %s (%s)\n", formatUSD(prop.AmountUSD), formatARS(prop.AmountARS)))
+			if prop.SellQuantity.IsPositive() {
+				b.WriteString(fmt.Sprintf("  Sell:            %s\n", sellText(prop)))
+			}
 			b.WriteString(fmt.Sprintf("  Quantity:        %s\n", quantityText(prop)))
 			if !prop.QuotePriceUsed.IsZero() {
 				b.WriteString(fmt.Sprintf("  Quote used:      %s per unit\n", formatUSD(prop.QuotePriceUsed)))
@@ -345,6 +348,7 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
 	"statusClass":     statusClass,
 	"resolutionClass": resolutionClass,
 	"quantityText":    quantityText,
+	"sellText":        sellText,
 	"partialText":     partialText,
 	"quoteText":       func(p domain.Proposal) string { return formatUSD(p.QuotePriceUsed) + " per unit" },
 }).Parse(`<!DOCTYPE html>
@@ -545,6 +549,7 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
       <h3 class="proposal-title">Proposal #{{inc $idx}}: Buy {{$prop.Antidote}} via {{$prop.SourceKind}}{{if $prop.SourceSymbol}} (funded by {{$prop.SourceSymbol}}){{end}}</h3>
       <dl class="facts">
         <dt>Amount</dt><dd>{{usd $prop.AmountUSD}} ({{ars $prop.AmountARS}})</dd>
+        {{if $prop.SellQuantity.IsPositive}}<dt>Sell</dt><dd>{{sellText $prop}}</dd>{{end}}
         <dt>Quantity</dt><dd>{{quantityText $prop}}</dd>
         {{if not $prop.QuotePriceUsed.IsZero}}<dt>Quote used</dt><dd>{{quoteText $prop}}</dd>{{end}}
         {{if not $prop.ResidualAmount.IsZero}}<dt>Left as cash</dt><dd>{{usd $prop.ResidualAmount}}</dd>{{end}}

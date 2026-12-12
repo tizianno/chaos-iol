@@ -51,6 +51,7 @@ func reviewData() domain.ReportData {
 				{
 					Antidote: "XLP", SourceKind: domain.SourcePosition, SourceSymbol: "NVDA",
 					AmountUSD: dec("1200.5"), AmountARS: dec("2115000"), EstimatedQuantity: dec("12"),
+					SellQuantity: dec("5"), SellPriceUsed: dec("200"),
 					QuotePriceUsed: dec("99.5"), ResidualAmount: dec("6.5"), TargetScenarioID: "us_tech_crash",
 				},
 			},
@@ -89,14 +90,20 @@ func TestReports_ShowTheLimitsOfAProposal(t *testing.T) {
 	mustContain(t, "terminal", term,
 		"Proposal #1: Buy GLD", "Proposal #2: Buy XLP",
 		"needs a quote (only the amount is known)",
+		"Sell:            5 units of NVDA at $200.00 per unit",
 		"[PARTIAL]", "Quote used:      $99.50 per unit", "Left as cash:    $6.50", "12 units")
 	// The partial notice wraps at 80 columns, so compare it without line breaks.
 	mustContain(t, "terminal (unwrapped)", strings.Join(strings.Fields(term), " "), "Drawdown reached in us_tech_crash: -21.50%")
 	mustContain(t, "html", html,
 		"Proposal #1: Buy GLD", "Proposal #2: Buy XLP",
 		"needs a quote (only the amount is known)",
+		"5 units of NVDA at $200.00 per unit",
 		"PARTIAL.", "Drawdown reached in us_tech_crash: -21.50%",
 		"$99.50 per unit", "Left as cash", "$6.50", "12 units")
+	// Only the position-funded proposal sells units, so there is exactly one sell line.
+	if n := strings.Count(term, "Sell:"); n != 1 {
+		t.Errorf("terminal has %d sell lines; want 1", n)
+	}
 	for where, text := range map[string]string{"terminal": term, "html": html} {
 		if strings.Contains(text, "Proposal #0") {
 			t.Errorf("%s numbers a proposal from 0; want it to start at 1", where)
