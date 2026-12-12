@@ -38,12 +38,13 @@ var (
 			"the worst scenario, the loss attribution per position, and the false-diversification diagnosis (several tickers that depend on one risk factor). " +
 			"Call this before find_antidote or generate_chaos_report. " +
 			"Units: every amount is a decimal string with an explicit currency; ratios and shocks are fractions, so -0.08 means -8%. " +
-			"fx_rate_ccl is ARS per USD and must come from IOL's MCP, from derive_fx_rate_ccl, or from the user; never estimate it or take it from a web page. " +
+			"fx_rate_ccl is ARS per USD and must come from IOL's MCP or from the user; never estimate it or take it from a web page. " +
 			"Map an IOL portfolio like this: call get_portfolio with currency=USD_CCL; each holding becomes one positions[] entry with market_value from its valuation, " +
 			"quantity in units rather than lots, and currency USD when the valuation is in dollars (MEP or cable) or ARS when it is in pesos. " +
 			"Normalize each symbol: strip -CI, -24H, -48H and .BA, and keep the D and C species. " +
 			"Take settled cash from get_balance at T0: arg_ars becomes cash_ars; arg_usd plus eeuu_usd becomes cash_usd; never put CASH_ARS or CASH_USD inside positions. " +
-			"Use the portfolio's cable-dollar exchange rate as fx_rate_ccl when it is present; otherwise use derive_fx_rate_ccl with the AL30 and AL30C quotes, and only then ask the user. " +
+			"Use the cable-dollar exchange rate that IOL's portfolio reports as fx_rate_ccl; it is already ARS per USD, so pass it unchanged. " +
+			"If that rate is missing, ask the user for the CCL rate. " +
 			"Do not put held symbols or balances in any other field. This is a stress test, not investment advice.",
 	}
 	toolFindAntidote = toolDef{
@@ -56,7 +57,7 @@ var (
 			"Units: amounts are decimal strings with an explicit currency; ratios and shocks are fractions, so -0.08 means -8%. " +
 			"quotes[].price is the price of one unit in the same scale as quantity. IOL's get_asset_quote returns lot_price per units_per_lot (usually 100) and unit_price; " +
 			"send unit_price, or divide lot_price by units_per_lot, and keep the price currency explicit. " +
-			"fx_rate_ccl is ARS per USD and must come from IOL's MCP, from derive_fx_rate_ccl, or from the user; never estimate it.",
+			"fx_rate_ccl is ARS per USD and must come from IOL's MCP or from the user; never estimate it.",
 	}
 	toolGenerateReport = toolDef{
 		name: "generate_chaos_report",
@@ -65,7 +66,7 @@ var (
 			"On a local stdio server it writes the HTML inside the report directory and returns path; output_path is required and force overwrites an existing file. " +
 			"On the hosted HTTP server it opens no file and returns the HTML inline instead; output_path and force are rejected there and a report above 60000 bytes is returned as the summary only with delivery omitted_too_large. " +
 			"mode is required and is CASH_INJECTION or ZERO_CASH_SWAP. " +
-			"Units are the same as the other tools: amounts are decimal strings with an explicit currency, ratios are fractions (-0.08 is -8%), and fx_rate_ccl is ARS per USD from IOL, derive_fx_rate_ccl, or the user. " +
+			"Units are the same as the other tools: amounts are decimal strings with an explicit currency, ratios are fractions (-0.08 is -8%), and fx_rate_ccl is ARS per USD from IOL or the user. " +
 			"This is a stress test, not investment advice.",
 	}
 )
