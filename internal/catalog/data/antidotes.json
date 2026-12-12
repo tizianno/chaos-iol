@@ -67,7 +67,7 @@
       "min_liquidity_score": 0.7
     },
     {
-      "symbol": "FCI_MM_ARS",
+      "symbol": "PRCPPEB",
       "hedges": [
         "US_TECH",
         "US_BROAD",

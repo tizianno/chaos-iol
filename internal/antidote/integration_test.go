@@ -74,7 +74,7 @@ func TestFind_TechHeavyWithRealData(t *testing.T) {
 		t.Fatalf("Evaluate() error = %v; want nil", err)
 	}
 	worst := before.Worst()
-	for _, symbol := range []string{"S29E7", "FCI_MM_ARS"} {
+	for _, symbol := range []string{"S29E7", "PRCPPEB"} {
 		hs, tl, err := opt.hedgesFor(p, domain.AntidoteRequest{BaseCurrency: domain.USD, Mode: domain.ModeCashInjection,
 			TargetMaxDrawdown: domain.DefaultTargetMaxDrawdown}, before, worst, scenario[worst], cand(symbol))
 		if err != nil {
