@@ -55,6 +55,10 @@ func New(scenarios []domain.Scenario, resolver ProfileResolver, timeout time.Dur
 	return &Engine{scenarios: scenarios, resolver: resolver, timeout: timeout, workers: workers, logger: logger}
 }
 
+// Timeout is the time limit the engine puts on one run. The optimizer uses
+// the same limit for a whole hedge search.
+func (e *Engine) Timeout() time.Duration { return e.timeout }
+
 // Run stress-tests a validated portfolio. A timeout or cancellation returns
 // domain.ErrTimeout and no partial result. An unknown scenario ID returns
 // domain.ErrUnknownScenario.
@@ -80,7 +84,7 @@ func (e *Engine) Run(ctx context.Context, p domain.Portfolio, req domain.AttackR
 	ctx, cancel := context.WithTimeout(ctx, e.timeout)
 	defer cancel()
 	outcomes := make([]outcome, len(scenarios))
-	runErr := runIndexed(ctx, e.logger, len(scenarios), e.workers, func(i int) error {
+	runErr := RunIndexed(ctx, e.logger, len(scenarios), e.workers, func(i int) error {
 		o, scenarioErr := b.runScenario(scenarios[i])
 		outcomes[i] = o
 		return scenarioErr

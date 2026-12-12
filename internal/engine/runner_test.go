@@ -17,7 +17,7 @@ func TestRunIndexed_RecoversWorkerPanic(t *testing.T) {
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
 	var done atomic.Int32
-	err := runIndexed(context.Background(), logger, 4, 2, func(i int) error {
+	err := RunIndexed(context.Background(), logger, 4, 2, func(i int) error {
 		if i == 2 {
 			panic("boom")
 		}
@@ -25,13 +25,13 @@ func TestRunIndexed_RecoversWorkerPanic(t *testing.T) {
 		return nil
 	})
 	if err == nil || !strings.Contains(err.Error(), "panicked") {
-		t.Errorf("runIndexed() error = %v; want a worker panic error", err)
+		t.Errorf("RunIndexed() error = %v; want a worker panic error", err)
 	}
 	if !strings.Contains(logs.String(), "worker panicked") || !strings.Contains(logs.String(), "stack=") {
-		t.Errorf("runIndexed() log = %q; want the panic and its stack", logs.String())
+		t.Errorf("RunIndexed() log = %q; want the panic and its stack", logs.String())
 	}
 	if done.Load() == 0 {
-		t.Error("runIndexed() ran no other task; want the rest to still run")
+		t.Error("RunIndexed() ran no other task; want the rest to still run")
 	}
 }
 
@@ -41,11 +41,11 @@ func TestRunIndexed_CancelledContextRunsNothing(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	var ran atomic.Int32
-	err := runIndexed(ctx, slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)), 5, 2, func(int) error {
+	err := RunIndexed(ctx, slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)), 5, 2, func(int) error {
 		ran.Add(1)
 		return nil
 	})
 	if err == nil || ran.Load() != 0 {
-		t.Errorf("runIndexed() with a cancelled context = error %v, ran %d tasks; want an error and 0 tasks", err, ran.Load())
+		t.Errorf("RunIndexed() with a cancelled context = error %v, ran %d tasks; want an error and 0 tasks", err, ran.Load())
 	}
 }
