@@ -34,18 +34,22 @@ chaos-iol version
 
 The MCP server offers four tools: `list_chaos_scenarios`, `run_chaos_attack`, `find_antidote`, and `generate_chaos_report`.
 
-## Configure an AI host
+## Use it from claude.ai
 
-Two servers run side by side in the same AI host:
+Claude connects to a custom connector from Anthropic's cloud, so `chaos-iol` runs as a remote server at a public HTTPS URL ([Claude's connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)). Two connectors work side by side:
 
-1. **IOL's official MCP server** is remote (`https://mcp.invertironline.com`). It reads your account and can place orders. You sign in with your IOL user and 2FA code through OAuth, so `chaos-iol` never sees your credentials.
-2. **`chaos-iol`** is local and runs over stdio. It receives the portfolio from the assistant and returns the stress test.
+1. **IOL's official MCP server** (`https://mcp.invertironline.com`). You sign in with your IOL user and 2FA through OAuth, so `chaos-iol` never sees your credentials. See IOL's [connection guide](https://invertironline1.zendesk.com/hc/es-ar/articles/55920386353691--C%C3%B3mo-conectar-y-operar-tu-Cuenta-de-Inversi%C3%B3n-con-IA-mediante-el-Protocolo-MCP). Choose IOL's read-only or confirm-orders access mode for any test, never automatic.
+2. **`chaos-iol`**, deployed by the team. In claude.ai open Settings, Connectors, Add custom connector, and enter the server URL (`https://<host>/mcp`). Claude can send a static bearer token as a header, which the person who adds the connector enters once ([authentication options](https://claude.com/docs/connectors/building/authentication)).
 
-The host must support both a remote connector and a local stdio server. Per [IOL's connection guide](https://invertironline1.zendesk.com/hc/es-ar/articles/55920386353691--C%C3%B3mo-conectar-y-operar-tu-Cuenta-de-Inversi%C3%B3n-con-IA-mediante-el-Protocolo-MCP), IOL works with ChatGPT, Claude, Grok, and OpenCode, and Gemini is not supported. Of those, Claude Desktop and OpenCode can also run a local server, so use one of them.
+Then ask, for example: "Stress-test my IOL portfolio with chaos-iol and propose a hedge." The assistant reads the portfolio from IOL, calls `run_chaos_attack` and `find_antidote`, and shows the Before vs After table. It places an order only after you confirm.
 
-**Step 1: connect IOL.** In Claude, open Connectors, choose Add custom connector, name it `IOL invertironline`, use the URL `https://mcp.invertironline.com`, and sign in with your IOL credentials and 2FA. IOL's [technical documentation](https://mcp.invertironline.com/documentacion-tecnica) describes three access modes: automatic, confirm orders, and read-only. Use read-only or confirm-orders for any test, never automatic.
+Two things to check: your Claude plan must allow two custom connectors, and the deployment must be set up (steps below, filled in once the deployment exists). Neither is tested against `chaos-iol` yet, because the HTTP transport is not implemented.
 
-**Step 2: add `chaos-iol`.** Build the binary (`make build`) and add it as a local stdio server. The file and keys depend on your host. This is the usual shape, and it is not tested against a specific host yet:
+**Privacy.** On the deployed server your portfolio travels over the network, and whoever hosts it can see the traffic. `chaos-iol` stores nothing and logs no portfolio data. Use the synthetic fixtures for public demos.
+
+## Run it locally (stdio)
+
+For development, `chaos-iol serve` speaks MCP over stdio, the way a local host such as Claude Desktop starts a server:
 
 ```json
 {
@@ -58,35 +62,15 @@ The host must support both a remote connector and a local stdio server. Per [IOL
 }
 ```
 
-**With OpenCode instead of Claude.** Per [OpenCode's MCP documentation](https://opencode.ai/docs/mcp-servers/), a remote server uses OAuth by default and a local server is a command started over stdio. From the project folder:
+This shape is the usual one and is not tested against a specific host yet.
 
-```
-opencode mcp add iol --url https://mcp.invertironline.com
-opencode mcp add chaos-iol -- /absolute/path/to/bin/chaos-iol serve
-opencode mcp list
-```
+## Deploy
 
-If `iol` shows `needs authentication`, open OpenCode, run `/mcps`, select `iol`, and sign in with your IOL user and 2FA (the CLI form is `opencode mcp auth iol`). The same setup by hand, in `opencode.jsonc`:
-
-```jsonc
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "servers": {
-      "iol": { "type": "remote", "url": "https://mcp.invertironline.com" },
-      "chaos-iol": { "type": "local", "command": ["/absolute/path/to/bin/chaos-iol", "serve"] }
-    }
-  }
-}
-```
-
-OpenCode's docs describe this layout (`mcp.servers`) for its current version. An older version puts the server names directly under `mcp`, so check yours with `opencode mcp list`. Neither setup is tested against `chaos-iol` yet, because `serve` is not implemented.
-
-**Step 3: ask.** For example: "Stress-test my IOL portfolio with chaos-iol and propose a hedge." The assistant reads the portfolio from IOL, calls `run_chaos_attack` and `find_antidote`, and shows the Before vs After table. It places an order only after you confirm.
+Set up by the team during the hackathon: a `Dockerfile` builds a static binary, and `chaos-iol serve --http` listens on the `PORT` the platform provides. TLS is terminated by the hosting platform or a tunnel. Set `CHAOS_HTTP_TOKEN` (at least 32 characters) as a platform secret.
 
 ## Notes
 
-- All data arrives in the request. The binary makes no network calls and runs offline.
+- All data arrives in the request. The binary makes no outbound network calls.
 - `fx_rate_ccl` (ARS per USD) comes from IOL's MCP if it exposes one. If not, `chaos-iol` can derive it from two bond quotes read from IOL (peso and dollar-settled species, for example `AL30` and `AL30C`), and as a last resort the assistant asks you. The assistant never estimates it or takes it from the web.
 - Never commit a real portfolio. Fixtures and tests use synthetic data only.
 - The working rules, ownership, and scope are in `AGENTS.md`.
