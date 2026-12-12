@@ -92,12 +92,19 @@ func TestRun_BalancedFixtureHasNoAlert(t *testing.T) {
 }
 
 // A ticker the catalog does not know is valued as having no risk, so the user
-// has to be told. The fixture has exactly one such ticker.
+// has to be told. The fixture has exactly one such ticker, at 23% of the
+// invested value, above the 20% coverage limit, so the notice comes first.
 func TestRun_UnknownTickerFixtureWarns(t *testing.T) {
 	t.Parallel()
 
 	got := runFixture(t, "unknown-ticker")
-	if len(got.Warnings) != 1 || !strings.HasPrefix(got.Warnings[0], "MYTECH is not in the catalog") {
-		t.Errorf("Run(unknown-ticker) warnings = %v; want exactly one about MYTECH", got.Warnings)
+	if len(got.Warnings) != 2 {
+		t.Fatalf("Run(unknown-ticker) warnings = %v; want the coverage notice and the MYTECH warning", got.Warnings)
+	}
+	if !strings.HasPrefix(got.Warnings[0], "23% of the invested value") {
+		t.Errorf("Run(unknown-ticker) first warning = %q; want the coverage notice", got.Warnings[0])
+	}
+	if !strings.HasPrefix(got.Warnings[1], "MYTECH is not in the catalog") {
+		t.Errorf("Run(unknown-ticker) second warning = %q; want the MYTECH warning", got.Warnings[1])
 	}
 }

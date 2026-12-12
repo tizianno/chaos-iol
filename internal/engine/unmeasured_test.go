@@ -61,9 +61,9 @@ func TestWarnings_CoverageNoticeComesFirstAndOnlyAboveTheLimit(t *testing.T) {
 		t.Errorf("warnings(40%% unknown) = %q; want the coverage notice first, then the AAA warning", got)
 	}
 	// Exactly at the limit is not above it: only the per-symbol warning remains.
-	at := build("300", "700")
+	at := build("200", "800")
 	got = warnings(at, make([]bool, len(at.holdings)))
 	if len(got) != 1 || !strings.HasPrefix(got[0], "AAA is not in the catalog") {
-		t.Errorf("warnings(30%% unknown) = %q; want only the AAA warning", got)
+		t.Errorf("warnings(20%% unknown) = %q; want only the AAA warning", got)
 	}
 }

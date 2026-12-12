@@ -172,6 +172,24 @@ func TestResolve_ThreeLevels(t *testing.T) {
 			},
 		},
 		{
+			// Bug it catches: IOL names the Alphabet dollar species GOGLD,
+			// so the base is GOGL and not GOOGL. Without the GOGL entry the
+			// holding fell to the fallback profile and its tech risk vanished.
+			name:           "heuristic species D on the IOL Alphabet base GOGLD",
+			symbol:         "GOGLD",
+			wantClass:      domain.ClassCEDEAR,
+			wantCurrency:   domain.USD,
+			wantResolution: domain.ResolvedHeuristic,
+			checkBeta: func(t *testing.T, p domain.AssetProfile) {
+				if p.Sensitivities[domain.FactorFXCCL] != 0 {
+					t.Errorf("GOGLD FX_CCL = %v, want 0", p.Sensitivities[domain.FactorFXCCL])
+				}
+				if p.Sensitivities[domain.FactorUSTech] != 1.1 {
+					t.Errorf("GOGLD US_TECH = %v, want 1.1", p.Sensitivities[domain.FactorUSTech])
+				}
+			},
+		},
+		{
 			name:           "heuristic species C on Equity AR base",
 			symbol:         "GGALC",
 			wantClass:      domain.ClassEquityAR,

@@ -27,8 +27,9 @@ const (
 	FalseDivMinCollapsing = 2
 	// UnmeasuredShareMax is the share of the invested value (cash excluded)
 	// that can sit in assets with no profile before results get a warning. It
-	// is a fraction: 0.30 means 30%.
-	UnmeasuredShareMax = 0.30
+	// is a fraction: 0.20 means 20%. One in five dollars of the portfolio
+	// with no measured risk is enough to qualify every number.
+	UnmeasuredShareMax = 0.20
 )
 
 // ProfileResolver maps a normalized symbol to its asset profile.

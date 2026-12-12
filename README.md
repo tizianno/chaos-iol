@@ -92,9 +92,10 @@ Códigos de salida: `0` éxito, `1` error de ejecución, `2` uso o entrada invá
 ## Problemas conocidos y límites
 
 - **Los números son supuestos.** Betas, shocks y liquidez son calibraciones, no hechos.
-- **Catálogo acotado** (34 instrumentos). Un activo desconocido se evalúa sin exposición medida y genera una advertencia. Si más del 30 % de lo invertido (sin efectivo) está en esos activos, el aviso va primero y el resultado puede subestimar el riesgo. Las opciones sobre acciones argentinas no están modeladas.
+- **Catálogo acotado** (35 instrumentos). Un activo desconocido se evalúa sin exposición medida y genera una advertencia. Si más del 20 % de lo invertido (sin efectivo) está en esos activos, el aviso va primero y el resultado puede subestimar el riesgo. Las opciones sobre acciones argentinas no están modeladas. Algunas especies dólar de IOL usan una base distinta de la del catálogo (por ejemplo `GOGLD`, cuya base es `GOGL` y no `GOOGL`): si una especie cae en fallback, hay que agregar esa base a `assets_byma.json`.
 - **Una operación por propuesta:** una compra con una sola fuente. No arma un rebalanceo de varias posiciones.
 - **Swap parcial:** vende como máximo el 50 % de una posición, así que en carteras muy concentradas puede no llegar al objetivo. La propuesta lo marca como parcial.
-- **Sin cotización**, la propuesta marca `quantity_requires_quote` en lugar de inventar una cantidad.
+- **Sin cotización**, la propuesta marca `quantity_requires_quote` en lugar de inventar una cantidad. Con el mercado cerrado IOL suele devolver el último precio de cierre: pedile al modelo que use ese precio y el reporte lo registra en `quote_price_used`.
+- **El tamaño del hedge puede ser grande.** Un libro concentrado en US tech cubierto con un activo de beta bajo necesita mucho capital para llegar al target: sobre una cartera de ~USD 15.500 con 62 % tech, las propuestas de `CASH_INJECTION` van de unos USD 12.500 a 42.000. No es un error de cálculo, es la aritmética de cubrir un libro concentrado con dinero nuevo; `ZERO_CASH_SWAP` acota el tamaño a la posición que financia.
 - **Solo USD** como moneda base. Los pesos se muestran junto a los dólares.
 - **Render, plan gratis:** el servicio se duerme tras 15 minutos sin uso y la primera llamada tarda cerca de un minuto. Abrí `/healthz` antes de una demo.

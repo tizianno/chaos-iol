@@ -102,6 +102,20 @@
       "is_antidote": false
     },
     {
+      "symbol": "GOGL",
+      "name": "Alphabet CEDEAR (IOL base of GOGLD and GOGLC)",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.95,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "US_TECH": 1.1,
+        "US_BROAD": 0.25
+      },
+      "is_antidote": false
+    },
+    {
       "symbol": "META",
       "name": "Meta Platforms CEDEAR",
       "class": "CEDEAR",
