@@ -156,3 +156,18 @@ func TestRun_WarnsAboutUnknownAssets(t *testing.T) {
 		t.Errorf("Run() warnings = %v; want one about ZZZ", got.Warnings)
 	}
 }
+
+// The cancelled-context test covers the path. This one covers the deadline
+// itself: a run whose time limit has passed returns no result.
+func TestRun_DeadlineReturnsNoResult(t *testing.T) {
+	t.Parallel()
+
+	e := New(testScenarios(), testResolver(), time.Nanosecond, 2, slog.New(slog.NewTextHandler(&strings.Builder{}, nil)))
+	got, err := e.Run(context.Background(), testPortfolio(), domain.AttackRequest{})
+	if !errors.Is(err, domain.ErrTimeout) || !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("Run() error = %v; want ErrTimeout wrapping DeadlineExceeded", err)
+	}
+	if got.WorstScenarioID != "" || len(got.Scenarios) != 0 {
+		t.Errorf("Run() result = %+v; want an empty result after the deadline", got)
+	}
+}

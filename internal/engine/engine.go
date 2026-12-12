@@ -58,6 +58,12 @@ func New(scenarios []domain.Scenario, resolver ProfileResolver, timeout time.Dur
 // Run stress-tests a validated portfolio. A timeout or cancellation returns
 // domain.ErrTimeout and no partial result. An unknown scenario ID returns
 // domain.ErrUnknownScenario.
+//
+// The deadline is checked before each scenario starts and once more when they
+// are all done. A scenario already running is not interrupted, which is fine
+// because each one takes microseconds. If the deadline passes while the last
+// scenario runs, the result is dropped and ErrTimeout is returned even though
+// it was complete: a late answer is never passed off as an on-time one.
 func (e *Engine) Run(ctx context.Context, p domain.Portfolio, req domain.AttackRequest) (domain.AttackResult, error) {
 	scenarios, err := selectScenarios(e.scenarios, req.ScenarioIDs)
 	if err != nil {
