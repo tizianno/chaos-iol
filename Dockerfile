@@ -8,11 +8,13 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 
-# Copy source code and build static binary
+# Copy source code and build static binary. The version is reported by
+# "chaos-iol version"; pass it with --build-arg VERSION=...
+ARG VERSION=dev
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build \
     -trimpath \
-    -ldflags="-s -w" \
+    -ldflags="-s -w -X main.version=${VERSION}" \
     -o /app/chaos-iol \
     ./cmd/chaos-iol
 
