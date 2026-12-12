@@ -44,9 +44,10 @@ func sizeInjection(v0, dV, tau, ra float64, budget *decimal.Decimal) (sizing, bo
 // (1% each) of the source's value, so there is no float drift in the loop.
 // amount may be zero when a budget of zero leaves nothing to trade.
 type swapSizing struct {
-	steps   int64
-	amount  decimal.Decimal // USD, unrounded
-	partial bool            // true when a cap stops it short of the target
+	steps    int64
+	maxSteps int64           // the most steps the cap and the budget allow
+	amount   decimal.Decimal // USD, unrounded
+	partial  bool            // true when a cap stops it short of the target
 }
 
 // sizeSwap sizes a hedge paid by selling part of a source, with no new money.
@@ -80,5 +81,5 @@ func sizeSwap(v0, dV, tau, ra, rsrc float64, vsrc decimal.Decimal, maxFraction f
 	if minSteps > maxSteps {
 		steps, partial = maxSteps, true
 	}
-	return swapSizing{steps: steps, amount: vsrc.Mul(decimal.New(steps, -2)), partial: partial}, true
+	return swapSizing{steps: steps, maxSteps: maxSteps, amount: vsrc.Mul(decimal.New(steps, -2)), partial: partial}, true
 }
