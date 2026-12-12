@@ -57,6 +57,17 @@
         "US_TECH": -0.16,
         "COMMODITIES": 0.12
       }
+    },
+    {
+      "id": "oil_commodities_slump",
+      "name": "Oil & commodities slump",
+      "description": "Crude oil and commodities drop sharply, hitting energy producers and Argentine export inflows.",
+      "rationale": "Mirrors a global demand slowdown or supply glut that pressures oil exporters.",
+      "shocks": {
+        "COMMODITIES": -0.12,
+        "AR_SOVEREIGN": -0.06,
+        "FX_CCL": 0.05
+      }
     }
   ]
 }
