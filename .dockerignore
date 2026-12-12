@@ -1,0 +1,17 @@
+# Keep history, secrets, and local files out of the build context.
+.git
+.github
+.env
+.env.*
+local/
+*.private.json
+bin/
+dist/
+*.test
+*.out
+*.prof
+.kiro/
+.cursor/
+.claude/
+.idea/
+.vscode/
