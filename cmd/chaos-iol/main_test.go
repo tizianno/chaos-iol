@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"log/slog"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -139,5 +141,26 @@ func TestDefaultConfigReadsTheEnvironment(t *testing.T) {
 				t.Errorf("Workers = %d; want positive", cfg.Workers)
 			}
 		})
+	}
+}
+
+// The hosted server returns the report inline, so HTTP mode must start even
+// when the report directory cannot be opened; touching that directory would
+// also break the rule that the HTTP tool writes no file.
+func TestHTTPModeDoesNotOpenTheReportDirectory(t *testing.T) {
+	t.Parallel()
+
+	cfg := config{
+		Timeout:   5 * time.Second,
+		Workers:   1,
+		ReportDir: filepath.Join(t.TempDir(), "never-created"),
+		LogLevel:  slog.LevelInfo,
+	}
+	srv, err := newMCPServer(cfg, slog.New(slog.DiscardHandler), true)
+	if err != nil {
+		t.Fatalf("newMCPServer(http) error = %v; want nil", err)
+	}
+	if srv == nil {
+		t.Fatal("newMCPServer(http) = nil; want a server")
 	}
 }

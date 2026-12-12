@@ -343,19 +343,24 @@ func newMCPServer(cfg config, logger *slog.Logger, httpDelivery bool) (*mcpserve
 		return nil, fmt.Errorf("load catalog: %w", err)
 	}
 	eng := engine.New(cat.Scenarios(), cat, cfg.Timeout, cfg.Workers, logger)
-	writer, err := report.NewWriter(cfg.ReportDir)
-	if err != nil {
-		return nil, fmt.Errorf("open report directory: %w", err)
-	}
 	delivery := mcpserver.DeliveryStdio
+	sink := reportSink{}
 	if httpDelivery {
+		// The hosted server returns the HTML inline and must not open the
+		// report directory at all.
 		delivery = mcpserver.DeliveryHTTP
+	} else {
+		writer, werr := report.NewWriter(cfg.ReportDir)
+		if werr != nil {
+			return nil, fmt.Errorf("open report directory: %w", werr)
+		}
+		sink.writer = writer
 	}
 	return mcpserver.New(mcpserver.Deps{
 		Scenarios: cat,
 		Attacker:  eng,
 		Finder:    antidote.New(eng, cat, cat.Antidotes(), logger),
-		Reports:   reportSink{writer: writer},
+		Reports:   sink,
 		Delivery:  delivery,
 	}, version, logger), nil
 }
@@ -370,6 +375,9 @@ func (r reportSink) RenderHTML(data domain.ReportData) ([]byte, error) {
 }
 
 func (r reportSink) WriteReport(data domain.ReportData, name string, force bool) (string, error) {
+	if r.writer == nil {
+		return "", errors.New("report files are not available in HTTP mode")
+	}
 	html, err := report.RenderHTML(data)
 	if err != nil {
 		return "", err
