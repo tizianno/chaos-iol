@@ -84,7 +84,7 @@ func buildSVGRows(scenarios []domain.ScenarioResult, antidote *domain.AntidoteRe
 			row.AfterY = top + 36
 			row.AfterX, row.AfterWidth = ax, aw
 			row.AfterColor = "#0969da"
-			row.AfterText = "With hedge " + formatPercent(dd)
+			row.AfterText = "With proposal #1 (" + antidote.Proposals[0].Antidote + ") " + formatPercent(dd)
 			row.AfterTextX, row.AfterTextY = aTextX, top+46
 		}
 		rows = append(rows, row)

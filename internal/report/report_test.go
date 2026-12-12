@@ -182,7 +182,7 @@ func TestRenderHTML(t *testing.T) {
 	if !strings.Contains(htmlStr, "<desc>") {
 		t.Error("HTML report missing SVG <desc>")
 	}
-	if !strings.Contains(htmlStr, "FALSE DIVERSIFICATION DETECTED") {
+	if !strings.Contains(htmlStr, "less diversified than they look") {
 		t.Error("HTML report missing false diversification alert")
 	}
 	if !strings.Contains(htmlStr, "GLD") {

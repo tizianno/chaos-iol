@@ -90,15 +90,114 @@ func sellText(p domain.Proposal) string {
 }
 
 // partialText explains a partial proposal: it does not reach the target, and
-// it says how far it gets in the target scenario when that is known.
-func partialText(p domain.Proposal) string {
-	text := "This hedge does not reach the target drawdown."
+// it says how far it gets in the target scenario when that is known. The
+// scenario is named, because an ID means nothing to the reader.
+func partialText(p domain.Proposal, names map[string]string) string {
+	text := "This option does not bring the loss down to the target."
 	for _, row := range p.Matrix {
 		if row.ScenarioID == p.TargetScenarioID {
-			text += fmt.Sprintf(" Drawdown reached in %s: %s.", row.ScenarioID, formatPercent(row.DrawdownAfter))
+			text += fmt.Sprintf(" In %s, the change would be %s.", scenarioLabel(names, row.ScenarioID), formatPercent(row.DrawdownAfter))
 		}
 	}
 	return text
+}
+
+// scenarioNames maps each scenario ID to its name.
+func scenarioNames(scenarios []domain.ScenarioResult) map[string]string {
+	names := make(map[string]string, len(scenarios))
+	for _, s := range scenarios {
+		names[s.ID] = s.Name
+	}
+	return names
+}
+
+// scenarioLabel returns the name of a scenario, or its ID when the name is
+// unknown, so a table row is never blank.
+func scenarioLabel(names map[string]string, id string) string {
+	if name := names[id]; name != "" {
+		return name
+	}
+	return id
+}
+
+// factorText names a risk factor in everyday words.
+func factorText(f domain.RiskFactor) string {
+	switch f {
+	case domain.FactorUSTech:
+		return "US technology stocks"
+	case domain.FactorUSBroad:
+		return "the US stock market"
+	case domain.FactorFXCCL:
+		return "the price of the dollar in pesos (CCL)"
+	case domain.FactorARSovereign:
+		return "Argentine government debt and country risk"
+	case domain.FactorARSRates:
+		return "peso interest rates"
+	case domain.FactorCommodities:
+		return "commodity prices (oil, gold, and others)"
+	default:
+		return string(f)
+	}
+}
+
+// statusText says the outcome of a hedge search in plain words.
+func statusText(s domain.Status) string {
+	switch s {
+	case domain.StatusProposals:
+		return "We found options"
+	case domain.StatusNoHedgeNeeded:
+		return "No protection needed"
+	case domain.StatusNoViableAntidote:
+		return "No safe option found"
+	default:
+		return string(s)
+	}
+}
+
+// resolutionText says how well the tool knows an asset.
+func resolutionText(r domain.Resolution) string {
+	switch r {
+	case domain.ResolvedCatalog:
+		return "In our catalog"
+	case domain.ResolvedHeuristic:
+		return "Estimated from its name"
+	case domain.ResolvedFallback:
+		return "Unknown: risk not measured"
+	default:
+		return string(r)
+	}
+}
+
+// sourceText says where the money for a proposal comes from.
+func sourceText(p domain.Proposal) string {
+	switch p.SourceKind {
+	case domain.SourceNewMoney:
+		return "with new money"
+	case domain.SourceCash:
+		return "with your idle cash"
+	case domain.SourcePosition:
+		return "by selling " + p.SourceSymbol
+	default:
+		return ""
+	}
+}
+
+// sizeNote warns when a proposal needs more money than the whole portfolio is
+// worth. It is empty otherwise.
+func sizeNote(amount, portfolio decimal.Decimal) string {
+	if !portfolio.IsPositive() || !amount.GreaterThan(portfolio) {
+		return ""
+	}
+	const timesPlaces = 1
+	return fmt.Sprintf("That is %s times the value of your current portfolio (%s).", amount.DivRound(portfolio, timesPlaces).StringFixed(timesPlaces), formatUSD(portfolio))
+}
+
+// worstSentence says in one sentence what the worst scenario does.
+func worstSentence(drawdown float64, impact decimal.Decimal) string {
+	if drawdown >= 0 {
+		return "None of the situations we tested makes your portfolio lose value."
+	}
+	return fmt.Sprintf("Your portfolio would lose about %s of its value, roughly %s.", formatPercentRaw(-drawdown), formatUSD(impact.Neg()))
 }
 
 // deltaClass colors a change in drawdown: green when it improves and red when

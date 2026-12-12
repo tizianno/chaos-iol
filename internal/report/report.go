@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/tizianno/chaos-iol/internal/domain"
 )
 
@@ -202,7 +204,7 @@ func RenderTerminal(data domain.ReportData, color bool) (string, error) {
 			}
 			b.WriteString(fmt.Sprintf("  Target scenario: %s\n", prop.TargetScenarioID))
 			if prop.Partial {
-				writeLines(&b, wrapLines("  [PARTIAL] ", "            ", partialText(prop), termWidth))
+				writeLines(&b, wrapLines("  [PARTIAL] ", "            ", partialText(prop, scenarioNames(data.Attack.Scenarios)), termWidth))
 			}
 			if len(prop.SideEffects) > 0 {
 				writeLines(&b, wrapLines("  Side effects: ", "                ", strings.Join(prop.SideEffects, "; "), termWidth))
@@ -318,6 +320,9 @@ type htmlViewData struct {
 	SVGWidth          int
 	AxisX             int
 	AxisTop           int
+	WorstSentence     string
+	PortfolioUSD      decimal.Decimal
+	Names             map[string]string
 }
 
 var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
@@ -351,6 +356,12 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
 	"sellText":        sellText,
 	"partialText":     partialText,
 	"quoteText":       func(p domain.Proposal) string { return formatUSD(p.QuotePriceUsed) + " per unit" },
+	"scenarioLabel":   scenarioLabel,
+	"factorText":      factorText,
+	"statusText":      statusText,
+	"resolutionText":  resolutionText,
+	"sourceText":      sourceText,
+	"sizeNote":        sizeNote,
 }).Parse(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -446,41 +457,59 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
   .disclaimer { font-size: 12px; color: var(--muted); margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--border); }
   ul { padding-left: 20px; font-size: 13px; }
   li { margin-bottom: 4px; }
+  .intro { font-size: 14px; margin-bottom: 16px; }
+  .note { font-size: 12px; color: var(--muted); margin: 6px 0; }
+  details.tech { margin-bottom: 20px; font-size: 13px; color: var(--muted); }
+  details.tech summary { cursor: pointer; }
 </style>
 </head>
 <body>
 <div class="container">
   <header>
     <h1>{{.Title}}</h1>
-    <div class="meta">FX CCL Rate: <strong>{{.FXRateCCL}} ARS/USD</strong> &bull; Base Currency: <strong>{{.BaseCurrency}}</strong></div>
+    <div class="meta">Amounts in {{.BaseCurrency}}. Dollars and pesos are converted at 1 USD = {{.FXRateCCL}} ARS (the CCL dollar).</div>
   </header>
   <main>
+  <p class="intro">We imagine difficult situations, such as a sharp fall in US technology stocks or a jump in the dollar, and estimate how much your portfolio would lose in each one. These are what-if exercises, not predictions. Nothing has been bought or sold.</p>
   <!-- Executive Summary Cards -->
   <div class="grid-2">
     <div class="kpi">
-      <div class="kpi-label">WORST MACRO SCENARIO</div>
+      <div class="kpi-label">THE WORST CASE WE TESTED</div>
       <div class="kpi-value" style="color: {{.WorstLevelColor}};">{{.WorstDrawdownStr}}</div>
       <div style="font-size: 13px; font-weight: 600; margin-top: 4px;">{{.WorstScenarioName}}</div>
-      <div style="font-size: 12px; color: var(--muted);">Impact: {{.WorstImpactUSD}}</div>
+      <div style="font-size: 13px; margin-top: 4px;">{{.WorstSentence}}</div>
     </div>
     <div class="kpi">
-      <div class="kpi-label">FALSE DIVERSIFICATION (FDI)</div>
-      <div class="kpi-value">{{printf "%.2f" .SPOF.FDI}}</div>
-      <div style="font-size: 13px; margin-top: 4px;">Dominant: <strong>{{.SPOF.DominantFactor}}</strong></div>
-      <div style="font-size: 12px; color: var(--muted);">Ticker HHI: {{printf "%.4f" .SPOF.HHITicker}} | Factor HHI: {{printf "%.4f" .SPOF.HHIFactor}}</div>
+      <div class="kpi-label">ARE YOUR INVESTMENTS REALLY SPREAD OUT?</div>
+      {{if .SPOF.FalseDiversification}}
+      <div class="kpi-value" style="color: var(--critical);">Not really</div>
+      <div style="font-size: 13px; margin-top: 4px;">Most of your holdings react to the same thing: <strong>{{factorText .SPOF.DominantFactor}}</strong>. When it falls, they tend to fall together.</div>
+      {{else}}
+      <div class="kpi-value" style="color: var(--ok);">No red flag</div>
+      <div style="font-size: 13px; margin-top: 4px;">Your holdings do not all depend on one thing. This is not a guarantee.</div>
+      {{end}}
     </div>
   </div>
+  <details class="tech">
+    <summary>Technical details</summary>
+    <dl class="facts">
+      <dt>Most exposed factor</dt><dd>{{.SPOF.DominantFactor}}</dd>
+      <dt>Concentration by asset (HHI)</dt><dd>{{printf "%.4f" .SPOF.HHITicker}} (1 means everything is in one asset)</dd>
+      <dt>Concentration by factor (HHI)</dt><dd>{{printf "%.4f" .SPOF.HHIFactor}} (1 means everything depends on one factor)</dd>
+      <dt>False diversification index</dt><dd>{{printf "%.2f" .SPOF.FDI}} (the gap between the two; higher is worse)</dd>
+    </dl>
+  </details>
 
   <!-- SPOF / False Diversification Alert -->
   {{if .SPOF.FalseDiversification}}
   <div class="card" style="border-color: var(--critical);">
-    <h2 class="card-title" style="color: var(--critical);">Single Point of Failure (SPOF) Alert</h2>
+    <h2 class="card-title" style="color: var(--critical);">Warning</h2>
     <div class="alert-box">
-      <div class="alert-title">CRITICAL: FALSE DIVERSIFICATION DETECTED</div>
+      <div class="alert-title">Your investments are less diversified than they look</div>
       <div class="alert-desc">
-        Portfolio holds multiple tickers that depend on the single risk factor <strong>{{.SPOF.DominantFactor}}</strong> (FDI ratio: {{printf "%.2f" .SPOF.FDI}}).
+        You hold several different assets, but they depend on the same thing: <strong>{{factorText .SPOF.DominantFactor}}</strong>. Owning many tickers does not protect you if they all react to the same event.
         {{if .SPOF.CollapsingSymbols}}
-        <div style="margin-top: 6px;"><strong>Collapsing assets:</strong> {{range $i, $sym := .SPOF.CollapsingSymbols}}{{if $i}}, {{end}}{{$sym}}{{end}}</div>
+        <div style="margin-top: 6px;"><strong>Assets that move together:</strong> {{range $i, $sym := .SPOF.CollapsingSymbols}}{{if $i}}, {{end}}{{$sym}}{{end}}</div>
         {{end}}
       </div>
     </div>
@@ -489,7 +518,8 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
 
   <!-- Macro Scenarios Stress Test (Chart + Table) -->
   <div class="card">
-    <h2 class="card-title">Macro Scenarios Stress Test</h2>
+    <h2 class="card-title">What happens in each situation</h2>
+    <p class="note">Each bar is how much your portfolio would gain or lose. The longer the bar, the bigger the loss.</p>
     
     <!-- SVG Bar Chart -->
     <div class="chart-wrapper">
@@ -514,18 +544,18 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
     <table>
       <thead>
         <tr>
-          <th scope="col">Status</th>
-          <th scope="col">Scenario</th>
-          <th scope="col" class="num">Drawdown USD</th>
-          <th scope="col" class="num">Impact USD</th>
-          <th scope="col" class="num">Impact ARS</th>
+          <th scope="col">Level</th>
+          <th scope="col">Situation</th>
+          <th scope="col" class="num">Change in your portfolio</th>
+          <th scope="col" class="num">In dollars</th>
+          <th scope="col" class="num">In pesos</th>
         </tr>
       </thead>
       <tbody>
         {{range .Scenarios}}
         <tr>
           <td><span class="badge {{levelClass .DrawdownUSD}}">{{level .DrawdownUSD}}</span></td>
-          <td><strong>{{.Name}}</strong> <span style="color: var(--muted); font-size: 11px;">({{.ID}})</span></td>
+          <td><strong>{{.Name}}</strong></td>
           <td class="num">{{formatPercent .DrawdownUSD}}</td>
           <td class="num">{{usd .ImpactUSD}}</td>
           <td class="num">{{ars .ImpactARS}}</td>
@@ -533,34 +563,37 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
         {{end}}
       </tbody>
     </table>
+    <p class="note">CRITICAL: you would lose 15% or more. WARN: you would lose between 5% and 15%. OK: you would lose less than 5%, or gain.</p>
   </div>
 
   <!-- Antidote / Proposed Trade Section -->
   {{if .Antidote}}
   <div class="card">
-    <h2 class="card-title">Hedge Proposals (Antidote)</h2>
-    <div style="font-size: 13px; margin-bottom: 12px;">Outcome status: <span class="badge {{statusClass .Antidote.Status}}">{{.Antidote.Status}}</span></div>
+    <h2 class="card-title">What you could do about it</h2>
+    <p class="note">These are ideas to think about, not orders. Nothing has been bought or sold, and any order needs your explicit confirmation.</p>
+    <div style="font-size: 13px; margin-bottom: 12px;">Result: <span class="badge {{statusClass .Antidote.Status}}">{{statusText .Antidote.Status}}</span></div>
     {{if .Antidote.Reason}}
     <div style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">{{.Antidote.Reason}}</div>
     {{end}}
 
     {{range $idx, $prop := .Antidote.Proposals}}
     <div style="background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
-      <h3 class="proposal-title">Proposal #{{inc $idx}}: Buy {{$prop.Antidote}} via {{$prop.SourceKind}}{{if $prop.SourceSymbol}} (funded by {{$prop.SourceSymbol}}){{end}}</h3>
+      <h3 class="proposal-title">Proposal #{{inc $idx}}: Buy {{$prop.Antidote}} {{sourceText $prop}}</h3>
       <dl class="facts">
         <dt>Amount</dt><dd>{{usd $prop.AmountUSD}} ({{ars $prop.AmountARS}})</dd>
+        {{with sizeNote $prop.AmountUSD $.PortfolioUSD}}<dt>Size</dt><dd>{{.}}</dd>{{end}}
         {{if $prop.SellQuantity.IsPositive}}<dt>Sell</dt><dd>{{sellText $prop}}</dd>{{end}}
-        <dt>Quantity</dt><dd>{{quantityText $prop}}</dd>
-        {{if not $prop.QuotePriceUsed.IsZero}}<dt>Quote used</dt><dd>{{quoteText $prop}}</dd>{{end}}
+        <dt>Units to buy</dt><dd>{{quantityText $prop}}</dd>
+        {{if not $prop.QuotePriceUsed.IsZero}}<dt>Price used</dt><dd>{{quoteText $prop}}</dd>{{end}}
         {{if not $prop.ResidualAmount.IsZero}}<dt>Left as cash</dt><dd>{{usd $prop.ResidualAmount}}</dd>{{end}}
-        <dt>Target scenario</dt><dd>{{$prop.TargetScenarioID}}</dd>
+        <dt>Protects you from</dt><dd>{{scenarioLabel $.Names $prop.TargetScenarioID}}</dd>
       </dl>
       {{if $prop.Partial}}
-      <div class="warn-box"><strong>PARTIAL.</strong> {{partialText $prop}}</div>
+      <div class="warn-box"><strong>PARTIAL.</strong> {{partialText $prop $.Names}}</div>
       {{end}}
       {{if $prop.SideEffects}}
       <div style="font-size: 12px; color: var(--warn); margin-top: 6px;">
-        <strong>Side effects:</strong>
+        <strong>Be aware, this makes these situations worse:</strong>
         <ul>{{range $s := $prop.SideEffects}}<li>{{$s}}</li>{{end}}</ul>
       </div>
       {{end}}
@@ -568,16 +601,16 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
       <table style="margin-top: 8px;">
         <thead>
           <tr>
-            <th scope="col">Scenario</th>
-            <th scope="col" class="num">Before</th>
-            <th scope="col" class="num">After</th>
-            <th scope="col" class="num">Delta</th>
+            <th scope="col">Situation</th>
+            <th scope="col" class="num">Now</th>
+            <th scope="col" class="num">With this proposal</th>
+            <th scope="col" class="num">Change</th>
           </tr>
         </thead>
         <tbody>
           {{range $prop.Matrix}}
           <tr>
-            <td>{{.ScenarioID}}</td>
+            <td>{{scenarioLabel $.Names .ScenarioID}}</td>
             <td class="num">{{formatPercent .DrawdownBefore}}</td>
             <td class="num">{{formatPercent .DrawdownAfter}}</td>
             <td class="num {{deltaClass (delta .DrawdownAfter .DrawdownBefore)}}">{{formatPercent (delta .DrawdownAfter .DrawdownBefore)}}</td>
@@ -594,22 +627,23 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
   <!-- Portfolio Positions Breakdown -->
   {{if .Positions}}
   <div class="card">
-    <h2 class="card-title">Portfolio Positions &amp; Loss Attribution</h2>
+    <h2 class="card-title">What you hold</h2>
+    <p class="note">"Share of the loss" is how much of the worst-case loss comes from each holding. An asset marked as unknown is not in our catalog, so we cannot measure its risk.</p>
     <table>
       <thead>
         <tr>
-          <th scope="col">Symbol</th>
-          <th scope="col">Resolution</th>
-          <th scope="col" class="num">Value USD</th>
-          <th scope="col" class="num">Value ARS</th>
-          <th scope="col" class="num">Loss Share</th>
+          <th scope="col">Asset</th>
+          <th scope="col">How well we know it</th>
+          <th scope="col" class="num">Value in dollars</th>
+          <th scope="col" class="num">Value in pesos</th>
+          <th scope="col" class="num">Share of the loss</th>
         </tr>
       </thead>
       <tbody>
         {{range .Positions}}
         <tr>
           <td><strong>{{.Symbol}}</strong></td>
-          <td><span class="badge {{resolutionClass .Resolution}}">{{.Resolution}}</span></td>
+          <td><span class="badge {{resolutionClass .Resolution}}">{{resolutionText .Resolution}}</span></td>
           <td class="num">{{usd .ValueUSD}}</td>
           <td class="num">{{ars .ValueARS}}</td>
           <td class="num">{{formatPercentRaw .LossShare}}</td>
@@ -623,7 +657,7 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
   <!-- Warnings & Assumptions -->
   {{if or .Warnings .Assumptions}}
   <div class="card">
-    <h2 class="card-title">Warnings &amp; Model Assumptions</h2>
+    <h2 class="card-title">Things to keep in mind</h2>
     {{if .Warnings}}
     <div style="margin-bottom: 12px;">
       <strong style="font-size: 13px; color: var(--warn);">Warnings:</strong>
@@ -636,7 +670,7 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
     {{end}}
     {{if .Assumptions}}
     <div>
-      <strong style="font-size: 13px; color: var(--muted);">Assumptions:</strong>
+      <strong style="font-size: 13px; color: var(--muted);">How we calculate:</strong>
       <ul>
         {{range .Assumptions}}
         <li>{{.}}</li>
@@ -650,10 +684,9 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
   </main>
   <!-- Disclaimer Footer -->
   <footer class="disclaimer">
-    <strong>Financial Chaos Engineering Stress Test Notice:</strong>
-    This stress test is generated deterministically using sector and macro sensitivity factor models.
-    Betas and macro shocks are calibrated reference assumptions, not forecasts or investment advice.
-    Hedge proposals represent simulated risk-mitigation allocations and do not guarantee returns.
+    <strong>Please read:</strong>
+    this is a what-if simulation built on assumptions. It is not a prediction and it is not investment advice.
+    Nothing has been bought or sold, and no proposal guarantees a result.
   </footer>
 </div>
 </body>
@@ -698,8 +731,18 @@ func RenderHTML(data domain.ReportData) ([]byte, error) {
 		baseCurr = "USD"
 	}
 
+	// The portfolio value is the sum of its lines (cash included), so a
+	// proposal can say when it asks for more than the whole portfolio.
+	var portfolioUSD decimal.Decimal
+	for _, pos := range data.Attack.Positions {
+		portfolioUSD = portfolioUSD.Add(pos.ValueUSD)
+	}
+
 	viewData := htmlViewData{
-		Title:             "chaos-iol Portfolio Stress Test Report",
+		WorstSentence:     worstSentence(worst.DrawdownUSD, worst.ImpactUSD),
+		PortfolioUSD:      portfolioUSD,
+		Names:             scenarioNames(data.Attack.Scenarios),
+		Title:             "Your portfolio stress test",
 		FXRateCCL:         data.Attack.FXRateCCL.StringFixed(2),
 		BaseCurrency:      baseCurr,
 		WorstScenarioName: worst.Name,

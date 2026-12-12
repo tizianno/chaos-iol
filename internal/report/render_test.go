@@ -42,7 +42,7 @@ func reviewData() domain.ReportData {
 				{
 					Antidote: "GLD", SourceKind: domain.SourceCash, SourceSymbol: "CASH_USD",
 					AmountUSD: dec("500"), AmountARS: dec("881000"), QuantityRequiresQuote: true, Partial: true,
-					TargetScenarioID: "us_tech_crash", SideEffects: []string{"fx_jump_25 worsens by 0.30 points"},
+					TargetScenarioID: "us_tech_crash", SideEffects: []string{"CCL jump (+25%): the change in your portfolio goes from +0.00% to -0.30%"},
 					Matrix: []domain.MatrixRow{
 						{ScenarioID: "us_tech_crash", DrawdownBefore: -0.2265, DrawdownAfter: -0.2150},
 						{ScenarioID: "fx_jump_25", DrawdownBefore: 0, DrawdownAfter: -0.0030},
@@ -93,12 +93,12 @@ func TestReports_ShowTheLimitsOfAProposal(t *testing.T) {
 		"Sell:            5 units of NVDA at $200.00 per unit",
 		"[PARTIAL]", "Quote used:      $99.50 per unit", "Left as cash:    $6.50", "12 units")
 	// The partial notice wraps at 80 columns, so compare it without line breaks.
-	mustContain(t, "terminal (unwrapped)", strings.Join(strings.Fields(term), " "), "Drawdown reached in us_tech_crash: -21.50%")
+	mustContain(t, "terminal (unwrapped)", strings.Join(strings.Fields(term), " "), "In US tech sell-off (-18%), the change would be -21.50%.")
 	mustContain(t, "html", html,
 		"Proposal #1: Buy GLD", "Proposal #2: Buy XLP",
 		"needs a quote (only the amount is known)",
 		"5 units of NVDA at $200.00 per unit",
-		"PARTIAL.", "Drawdown reached in us_tech_crash: -21.50%",
+		"PARTIAL.", "In US tech sell-off (-18%), the change would be -21.50%.",
 		"$99.50 per unit", "Left as cash", "$6.50", "12 units")
 	// Only the position-funded proposal sells units, so there is exactly one sell line.
 	if n := strings.Count(term, "Sell:"); n != 1 {
@@ -141,12 +141,12 @@ func TestRenderHTML_ColorsFollowTheData(t *testing.T) {
 	t.Parallel()
 
 	_, html := renderBoth(t, reviewData())
-	mustContain(t, "html", html, `class="num delta-bad"`, `class="num delta-good"`, `badge badge-warn">fallback`, `badge badge-ok">catalog`)
+	mustContain(t, "html", html, `class="num delta-bad"`, `class="num delta-good"`, `badge badge-warn">Unknown: risk not measured`, `badge badge-ok">In our catalog`)
 
 	noViable := reviewData()
 	noViable.Antidote = &domain.AntidoteResult{Status: domain.StatusNoViableAntidote, Reason: "no candidate improves the worst scenario"}
 	_, html = renderBoth(t, noViable)
-	mustContain(t, "html", html, `badge badge-warn">NO_VIABLE_ANTIDOTE`)
+	mustContain(t, "html", html, `badge badge-warn">No safe option found`)
 }
 
 func TestRenderHTML_Structure(t *testing.T) {
@@ -228,5 +228,39 @@ func TestBuildSVGRows_NothingOverlaps(t *testing.T) {
 	// The worst drawdown gets the longest bar.
 	if rows[0].BeforeWidth <= rows[1].BeforeWidth {
 		t.Errorf("worst scenario bar is %d wide and the best one is %d; want the worst longer", rows[0].BeforeWidth, rows[1].BeforeWidth)
+	}
+}
+
+// Bug it catches: scenario IDs such as us_tech_crash leaked into a report
+// written for someone with no finance background. Names are shown instead.
+func TestRenderHTML_ShowsNamesNotScenarioIDs(t *testing.T) {
+	t.Parallel()
+	_, html := renderBoth(t, reviewData())
+	for _, id := range []string{"us_tech_crash", "fx_jump_25"} {
+		if strings.Contains(html, id) {
+			t.Errorf("html contains the scenario ID %q; want the scenario name", id)
+		}
+	}
+	mustContain(t, "html", html,
+		"Your portfolio would lose about 22.65% of its value, roughly $2,265.03.",
+		"Protects you from", "US tech sell-off (-18%)")
+}
+
+// A proposal that asks for more money than the whole portfolio is worth must
+// say so. Hand values: the two lines are worth 1500 and 500, so the portfolio
+// is 2000, and a 5000 proposal is 2.5 times that.
+func TestRenderHTML_SaysWhenAProposalIsBiggerThanThePortfolio(t *testing.T) {
+	t.Parallel()
+	data := reviewData()
+	data.Attack.Positions = []domain.PositionResult{
+		{Symbol: "NVDA", Resolution: domain.ResolvedCatalog, ValueUSD: dec("1500"), ValueARS: dec("2643000")},
+		{Symbol: "CASH_USD", Resolution: domain.ResolvedCatalog, ValueUSD: dec("500"), ValueARS: dec("881000")},
+	}
+	data.Antidote.Proposals[0].AmountUSD = dec("5000")
+	data.Antidote.Proposals[1].AmountUSD = dec("1200.5")
+	_, html := renderBoth(t, data)
+	mustContain(t, "html", html, "That is 2.5 times the value of your current portfolio ($2,000.00).")
+	if n := strings.Count(html, "times the value of your current portfolio"); n != 1 {
+		t.Errorf("html has %d size notes; want 1, only for the proposal above the portfolio value", n)
 	}
 }
