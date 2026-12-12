@@ -108,6 +108,7 @@ const serverInstructions = "chaos-iol stress-tests an investment portfolio. " +
 	"then fetch their prices from IOL's get_asset_quote and call it again with quotes so the quantities are whole units; " +
 	"(3) call generate_chaos_report and show the HTML to the user; " +
 	"(4) present the worst scenario, the false-diversification diagnosis, every warning, and each proposal with its Before vs After table and its side effects. " +
+	"Write for someone with no finance background: refer to scenarios and risk factors by their names or in plain words, never by technical codes such as fx_jump_25, US_TECH or new_money. " +
 	"If a holding is not in the catalog, say its risk is not measured. " +
 	"chaos-iol only proposes: place an order through IOL's MCP only after the user explicitly confirms it. " +
 	"This is a stress test, not investment advice."

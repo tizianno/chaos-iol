@@ -168,6 +168,19 @@ func resolutionText(r domain.Resolution) string {
 	}
 }
 
+// assetLabel names an asset for display. The two cash lines are internal
+// symbols with underscores, which mean nothing to the reader.
+func assetLabel(symbol string) string {
+	switch symbol {
+	case domain.SymbolCashUSD:
+		return "Cash in dollars"
+	case domain.SymbolCashARS:
+		return "Cash in pesos"
+	default:
+		return symbol
+	}
+}
+
 // sourceText says where the money for a proposal comes from.
 func sourceText(p domain.Proposal) string {
 	switch p.SourceKind {

@@ -264,3 +264,20 @@ func TestRenderHTML_SaysWhenAProposalIsBiggerThanThePortfolio(t *testing.T) {
 		t.Errorf("html has %d size notes; want 1, only for the proposal above the portfolio value", n)
 	}
 }
+
+// Bug it catches: internal codes with underscores (CASH_USD, US_TECH) showed
+// in the report. The reader sees plain words in every visible text.
+func TestRenderHTML_NoCodesWithUnderscoresInVisibleText(t *testing.T) {
+	t.Parallel()
+	data := reviewData()
+	data.Attack.SPOF.FalseDiversification = true
+	data.Attack.Positions = append(data.Attack.Positions, domain.PositionResult{Symbol: domain.SymbolCashUSD, Resolution: domain.ResolvedCatalog, ValueUSD: dec("500"), ValueARS: dec("881000")})
+	_, html := renderBoth(t, data)
+	body := html[strings.Index(html, "</style>"):]
+	for _, code := range []string{"CASH_USD", "US_TECH"} {
+		if strings.Contains(body, code) {
+			t.Errorf("html shows the code %q; want it in plain words", code)
+		}
+	}
+	mustContain(t, "html", body, "Cash in dollars", "US technology stocks")
+}

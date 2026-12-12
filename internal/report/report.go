@@ -361,6 +361,7 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
 	"statusText":      statusText,
 	"resolutionText":  resolutionText,
 	"sourceText":      sourceText,
+	"assetLabel":      assetLabel,
 	"sizeNote":        sizeNote,
 }).Parse(`<!DOCTYPE html>
 <html lang="en">
@@ -493,7 +494,7 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
   <details class="tech">
     <summary>Technical details</summary>
     <dl class="facts">
-      <dt>Most exposed factor</dt><dd>{{.SPOF.DominantFactor}}</dd>
+      <dt>Most exposed to</dt><dd>{{factorText .SPOF.DominantFactor}}</dd>
       <dt>Concentration by asset (HHI)</dt><dd>{{printf "%.4f" .SPOF.HHITicker}} (1 means everything is in one asset)</dd>
       <dt>Concentration by factor (HHI)</dt><dd>{{printf "%.4f" .SPOF.HHIFactor}} (1 means everything depends on one factor)</dd>
       <dt>False diversification index</dt><dd>{{printf "%.2f" .SPOF.FDI}} (the gap between the two; higher is worse)</dd>
@@ -642,7 +643,7 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
       <tbody>
         {{range .Positions}}
         <tr>
-          <td><strong>{{.Symbol}}</strong></td>
+          <td><strong>{{assetLabel .Symbol}}</strong></td>
           <td><span class="badge {{resolutionClass .Resolution}}">{{resolutionText .Resolution}}</span></td>
           <td class="num">{{usd .ValueUSD}}</td>
           <td class="num">{{ars .ValueARS}}</td>
