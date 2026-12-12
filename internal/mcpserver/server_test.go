@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -438,6 +439,55 @@ func TestReportRejectsDeliveryFieldsBeforeRunning(t *testing.T) {
 			}
 			if attacker.calls != 0 {
 				t.Errorf("attacker calls = %d; want 0 before a delivery error", attacker.calls)
+			}
+		})
+	}
+}
+
+// A report above the inline ceiling must come back as the summary only, or a
+// host would receive a tool result far larger than the contract allows.
+func TestReportHTTPModeOmitsAnOversizedReport(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		size     int
+		delivery string
+		hasHTML  bool
+	}{
+		{name: "at the ceiling", size: maxInlineReportBytes, delivery: deliveryInline, hasHTML: true},
+		{name: "above the ceiling", size: maxInlineReportBytes + 1, delivery: deliveryOmitted, hasHTML: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			html := strings.Repeat("a", tt.size)
+			deps := Deps{
+				Scenarios: fakeScenarios{},
+				Attacker:  &fakeAttacker{result: domain.AttackResult{SchemaVersion: domain.SchemaVersion}},
+				Finder:    fakeFinder{result: domain.AntidoteResult{SchemaVersion: domain.SchemaVersion, Status: domain.StatusNoHedgeNeeded}},
+				Reports:   &fakeReports{html: []byte(html)},
+				Delivery:  DeliveryHTTP,
+			}
+			cs := connect(t, deps)
+			args := validAttackArgs()
+			args["mode"] = string(domain.ModeCashInjection)
+			res, err := cs.CallTool(t.Context(), &mcp.CallToolParams{Name: toolGenerateReport.name, Arguments: args})
+			if err != nil {
+				t.Fatalf("CallTool() error = %v; want nil", err)
+			}
+			if res.IsError {
+				t.Fatalf("CallTool() IsError = true; body = %s", textOf(t, res))
+			}
+			var out reportOut
+			if err = json.Unmarshal([]byte(textOf(t, res)), &out); err != nil {
+				t.Fatalf("report unmarshal error = %v; want nil", err)
+			}
+			if out.Delivery != tt.delivery {
+				t.Errorf("delivery = %q; want %q", out.Delivery, tt.delivery)
+			}
+			if gotHTML := out.HTML != ""; gotHTML != tt.hasHTML {
+				t.Errorf("html present = %v; want %v", gotHTML, tt.hasHTML)
 			}
 		})
 	}
