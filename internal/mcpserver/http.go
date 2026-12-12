@@ -34,6 +34,11 @@ func (s *Server) HTTPHandler(token string) (http.Handler, error) {
 			Stateless:    true,
 			JSONResponse: true,
 			Logger:       s.logger,
+			// Behind a proxy the proxy reaches us over loopback and the Host is
+			// the public name, so the SDK check would reject every call. The
+			// bearer token already stops a DNS rebinding page, so the check only
+			// stays on when auth is off (local runs).
+			DisableLocalhostProtection: token != "",
 		},
 	)
 

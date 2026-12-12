@@ -252,3 +252,49 @@ func TestHTTPUnauthenticatedRequestNeverUsesASlot(t *testing.T) {
 	close(attacker.release)
 	wg.Wait()
 }
+
+// postFromProxy sends tools/list to a real loopback server, the way a hosting
+// proxy does: the connection is local and the Host is a public name. A
+// ResponseRecorder has no local address, so it cannot reproduce this.
+func postFromProxy(t *testing.T, token, bearer string) int {
+	t.Helper()
+	srv := httptest.NewServer(newHTTPHandler(t, token))
+	t.Cleanup(srv.Close)
+	req, err := http.NewRequest(http.MethodPost, srv.URL+"/mcp", strings.NewReader(toolsListBody))
+	if err != nil {
+		t.Fatalf("NewRequest() error = %v; want nil", err)
+	}
+	req.Host = "chaos-iol.example.com"
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	if bearer != "" {
+		req.Header.Set("Authorization", "Bearer "+bearer)
+	}
+	resp, err := srv.Client().Do(req)
+	if err != nil {
+		t.Fatalf("POST /mcp error = %v; want nil", err)
+	}
+	defer resp.Body.Close()
+	return resp.StatusCode
+}
+
+// Bug it catches: the deployed server answered 403 "invalid Host header" to
+// every call, because the SDK saw a loopback connection with a public Host.
+func TestHTTPAcceptsPublicHostBehindProxyWithToken(t *testing.T) {
+	t.Parallel()
+	if got := postFromProxy(t, testToken, testToken); got != http.StatusOK {
+		t.Errorf("POST /mcp with public Host and valid token = %d; want %d", got, http.StatusOK)
+	}
+	if got := postFromProxy(t, testToken, "wrong-token-wrong-token-wrong-token"); got != http.StatusUnauthorized {
+		t.Errorf("POST /mcp with public Host and wrong token = %d; want %d", got, http.StatusUnauthorized)
+	}
+}
+
+// Without a token the rebinding check stays on, so a page on another origin
+// cannot reach a local server that has no auth.
+func TestHTTPKeepsHostCheckWhenAuthIsOff(t *testing.T) {
+	t.Parallel()
+	if got := postFromProxy(t, "", ""); got != http.StatusForbidden {
+		t.Errorf("POST /mcp with public Host and no auth = %d; want %d", got, http.StatusForbidden)
+	}
+}
