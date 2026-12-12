@@ -66,6 +66,9 @@ var (
 			"It always recomputes from the portfolio and never trusts results supplied by the caller. " +
 			"On a local stdio server it writes the HTML inside the report directory and returns path; output_path is required and force overwrites an existing file. " +
 			"On the hosted HTTP server it opens no file and returns the HTML inline instead; output_path and force are rejected there and a report above 60000 bytes is returned as the summary only with delivery omitted_too_large. " +
+			"The tool cannot open or display anything: when delivery is inline, present the full HTML to the user as an HTML file or artifact they can open, and do not only summarize it. " +
+			"When delivery is omitted_too_large, tell the user the report was too large to return and give the executive summary. " +
+			"When delivery is file, tell the user the path is on the machine that runs the server. " +
 			"mode is required and is CASH_INJECTION or ZERO_CASH_SWAP. " +
 			"Units are the same as the other tools: amounts are decimal strings with an explicit currency, ratios are fractions (-0.08 is -8%), and fx_rate_ccl is ARS per USD from IOL or the user. " +
 			"This is a stress test, not investment advice.",
