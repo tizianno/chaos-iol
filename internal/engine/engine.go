@@ -21,6 +21,14 @@ const (
 	FalseDivTickerMax = 0.30
 	FalseDivFactorMin = 0.55
 	FalseDivMinAssets = 4
+	// FalseDivMinCollapsing is how many tickers must depend on the dominant
+	// factor before the alert fires. Without it, a portfolio whose factor
+	// concentration comes from peso cash would be told its tickers collapse.
+	FalseDivMinCollapsing = 2
+	// UnmeasuredShareMax is the share of the invested value (cash excluded)
+	// that can sit in assets with no profile before results get a warning. It
+	// is a fraction: 0.30 means 30%.
+	UnmeasuredShareMax = 0.30
 )
 
 // ProfileResolver maps a normalized symbol to its asset profile.

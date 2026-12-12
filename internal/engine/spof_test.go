@@ -37,6 +37,45 @@ func TestConcentration_FalseDiversification(t *testing.T) {
 	}
 }
 
+// Peso cash makes FX_CCL the dominant factor, because cash counts in the factor
+// concentration. No ticker depends on it, so there is nothing to call false
+// diversification. Hand values: FX exposure 1000 of 1100 is 0.909 of the total,
+// so HHI_factor is above 0.55, and four equal tickers give HHI_ticker 0.25.
+func TestConcentration_PesoCashAloneNeverAlerts(t *testing.T) {
+	t.Parallel()
+	b := testBook(
+		line("CASH_ARS", domain.ARS, "1000", "1250000", nil),
+		line("AAA", domain.USD, "25", "31250", only(domain.FactorUSTech)),
+		line("BBB", domain.USD, "25", "31250", only(domain.FactorCommodities)),
+		line("CCC", domain.USD, "25", "31250", only(domain.FactorARSovereign)),
+		line("DDD", domain.USD, "25", "31250", only(domain.FactorUSBroad)),
+	)
+	got := b.concentration()
+	if got.DominantFactor != domain.FactorFXCCL || got.HHIFactor <= FalseDivFactorMin || got.HHITicker >= FalseDivTickerMax {
+		t.Fatalf("concentration() dominant %q HHI_factor %v HHI_ticker %v; want FX_CCL with the other two alert conditions met", got.DominantFactor, got.HHIFactor, got.HHITicker)
+	}
+	if got.FalseDiversification || len(got.CollapsingSymbols) != 0 {
+		t.Errorf("concentration() alert %v, collapsing %v; want no alert and no collapsing tickers", got.FalseDiversification, got.CollapsingSymbols)
+	}
+}
+
+// Two tickers on the dominant factor is enough. Hand values with beta 3: the
+// two give exposure 600 of 800, so share 0.75 and HHI_factor 0.5625 + 2 * 0.015625.
+func TestConcentration_TwoTickersOnTheDominantFactorAlert(t *testing.T) {
+	t.Parallel()
+	three := map[domain.RiskFactor]float64{domain.FactorUSTech: 3}
+	b := testBook(
+		line("AAA", domain.USD, "100", "125000", three),
+		line("BBB", domain.USD, "100", "125000", three),
+		line("CCC", domain.USD, "100", "125000", only(domain.FactorCommodities)),
+		line("DDD", domain.USD, "100", "125000", only(domain.FactorARSovereign)),
+	)
+	got := b.concentration()
+	if !got.FalseDiversification || len(got.CollapsingSymbols) != 2 {
+		t.Errorf("concentration() alert %v, collapsing %v; want an alert with 2 collapsing tickers", got.FalseDiversification, got.CollapsingSymbols)
+	}
+}
+
 // The alert needs at least 4 tickers, even when everything is concentrated.
 func TestConcentration_ThreeTickersNeverAlert(t *testing.T) {
 	t.Parallel()

@@ -36,7 +36,10 @@ func BetaEff(p domain.AssetProfile, f domain.RiskFactor) float64 {
 //	share_f = sum_i |E_i_f| / sum over all f' of sum_i |E_i_f'|
 //	HHI_factor = sum_f share_f^2           FDI = max(0, HHI_factor - HHI_ticker)
 //
-// The alert fires only when N >= 4, HHI_ticker < 0.30, and HHI_factor > 0.55.
+// The alert fires only when N >= 4, HHI_ticker < 0.30, HHI_factor > 0.55, and
+// at least two tickers depend on the dominant factor. The last rule is ours:
+// the factor concentration includes cash, so peso cash alone can make FX_CCL
+// dominant with no ticker behind it.
 func (b book) concentration() domain.SPOF {
 	spof := domain.SPOF{CollapsingSymbols: make([]string, 0)}
 
@@ -97,7 +100,8 @@ func (b book) concentration() domain.SPOF {
 	}
 	spof.FalseDiversification = len(nonCash) >= FalseDivMinAssets &&
 		spof.HHITicker < FalseDivTickerMax &&
-		spof.HHIFactor > FalseDivFactorMin
+		spof.HHIFactor > FalseDivFactorMin &&
+		len(spof.CollapsingSymbols) >= FalseDivMinCollapsing
 	return spof
 }
 
