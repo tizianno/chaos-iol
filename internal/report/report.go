@@ -6,12 +6,14 @@ import (
 	"bytes"
 	"fmt"
 	"html/template"
-	"math"
 	"sort"
 	"strings"
 
 	"github.com/tizianno/chaos-iol/internal/domain"
 )
+
+// termWidth is the widest line the terminal report writes.
+const termWidth = 80
 
 // Level labels for terminal and HTML.
 const (
@@ -99,11 +101,10 @@ func RenderTerminal(data domain.ReportData, color bool) (string, error) {
 		} else if lvl == LevelWarn {
 			colorCode = ansiYellow
 		}
-		b.WriteString(fmt.Sprintf("Worst Scenario: %s (%s, %s USD)\n",
-			colorize(fmt.Sprintf("[%s] %s (%s)", lvl, worst.Name, worst.ID), colorCode+ansiBold, color),
-			formatPercent(worst.DrawdownUSD),
-			worst.ImpactUSD.StringFixed(2),
+		b.WriteString(fmt.Sprintf("Worst Scenario: %s\n",
+			colorize(fmt.Sprintf("[%s] %s (%s)", lvl, truncate(worst.Name, 40), worst.ID), colorCode+ansiBold, color),
 		))
+		b.WriteString(fmt.Sprintf("  Drawdown: %s | Impact: %s\n", formatPercent(worst.DrawdownUSD), formatUSD(worst.ImpactUSD)))
 	}
 	b.WriteString("\n")
 
@@ -158,15 +159,12 @@ func RenderTerminal(data domain.ReportData, color bool) (string, error) {
 			colorCode = ansiYellow
 		}
 
-		name := s.Name
-		if len(name) > 32 {
-			name = name[:29] + "..."
-		}
+		name := truncate(s.Name, 32)
 		b.WriteString(fmt.Sprintf("%-10s %-32s %14s %18s\n",
 			colorize(fmt.Sprintf("[%s]", lvl), colorCode, color),
 			name,
 			formatPercent(s.DrawdownUSD),
-			s.ImpactUSD.StringFixed(2),
+			formatUSD(s.ImpactUSD),
 		))
 	}
 	b.WriteString("\n")
@@ -182,22 +180,30 @@ func RenderTerminal(data domain.ReportData, color bool) (string, error) {
 
 		b.WriteString(fmt.Sprintf("Status: %s\n", data.Antidote.Status))
 		if data.Antidote.Reason != "" {
-			b.WriteString(fmt.Sprintf("Note:   %s\n", data.Antidote.Reason))
+			writeLines(&b, wrapLines("Note:   ", "        ", data.Antidote.Reason, termWidth))
 		}
-
 		for i, prop := range data.Antidote.Proposals {
-			b.WriteString(fmt.Sprintf("\nProposal #%d: Buy %s via %s", i+1, prop.Antidote, prop.SourceKind))
+			title := fmt.Sprintf("Proposal #%d: Buy %s via %s", i+1, prop.Antidote, prop.SourceKind)
 			if prop.SourceSymbol != "" {
-				b.WriteString(fmt.Sprintf(" (Source: %s)", prop.SourceSymbol))
+				title += fmt.Sprintf(" (Source: %s)", prop.SourceSymbol)
 			}
 			b.WriteString("\n")
-			b.WriteString(fmt.Sprintf("  Amount:         $%s USD (%s ARS)\n", prop.AmountUSD.StringFixed(2), prop.AmountARS.StringFixed(2)))
-			b.WriteString(fmt.Sprintf("  Est. Quantity:  %s\n", prop.EstimatedQuantity.StringFixed(4)))
-			b.WriteString(fmt.Sprintf("  Target Scenario:%s\n", prop.TargetScenarioID))
-			if len(prop.SideEffects) > 0 {
-				b.WriteString(fmt.Sprintf("  Side Effects:   %s\n", strings.Join(prop.SideEffects, "; ")))
+			writeLines(&b, wrapLines("", "  ", title, termWidth))
+			b.WriteString(fmt.Sprintf("  Amount:          %s (%s)\n", formatUSD(prop.AmountUSD), formatARS(prop.AmountARS)))
+			b.WriteString(fmt.Sprintf("  Quantity:        %s\n", quantityText(prop)))
+			if !prop.QuotePriceUsed.IsZero() {
+				b.WriteString(fmt.Sprintf("  Quote used:      %s per unit\n", formatUSD(prop.QuotePriceUsed)))
 			}
-
+			if !prop.ResidualAmount.IsZero() {
+				b.WriteString(fmt.Sprintf("  Left as cash:    %s\n", formatUSD(prop.ResidualAmount)))
+			}
+			b.WriteString(fmt.Sprintf("  Target scenario: %s\n", prop.TargetScenarioID))
+			if prop.Partial {
+				writeLines(&b, wrapLines("  [PARTIAL] ", "            ", partialText(prop), termWidth))
+			}
+			if len(prop.SideEffects) > 0 {
+				writeLines(&b, wrapLines("  Side effects: ", "                ", strings.Join(prop.SideEffects, "; "), termWidth))
+			}
 			if len(prop.Matrix) > 0 {
 				b.WriteString("  Before vs After Drawdowns:\n")
 				b.WriteString(fmt.Sprintf("    %-24s %12s %12s %12s\n", "SCENARIO", "BEFORE", "AFTER", "DELTA"))
@@ -208,12 +214,8 @@ func RenderTerminal(data domain.ReportData, color bool) (string, error) {
 					if delta < 0 {
 						deltaColor = ansiRed
 					}
-					scenName := row.ScenarioID
-					if len(scenName) > 24 {
-						scenName = scenName[:21] + "..."
-					}
 					b.WriteString(fmt.Sprintf("    %-24s %12s %12s %12s\n",
-						scenName,
+						truncate(row.ScenarioID, 24),
 						formatPercent(row.DrawdownBefore),
 						formatPercent(row.DrawdownAfter),
 						colorize(formatPercent(delta), deltaColor, color),
@@ -223,7 +225,6 @@ func RenderTerminal(data domain.ReportData, color bool) (string, error) {
 		}
 		b.WriteString("\n")
 	}
-
 	// Positions Attribution (if present)
 	if len(data.Attack.Positions) > 0 {
 		b.WriteString(colorize("--------------------------------------------------------------------------------", ansiGray, color))
@@ -254,10 +255,10 @@ func RenderTerminal(data domain.ReportData, color bool) (string, error) {
 		b.WriteString(colorize("--------------------------------------------------------------------------------", ansiGray, color))
 		b.WriteString("\n")
 		for _, w := range data.Attack.Warnings {
-			b.WriteString(fmt.Sprintf("  [WARN] %s\n", w))
+			writeLines(&b, wrapLines("  [WARN] ", "         ", w, termWidth))
 		}
 		for _, a := range data.Attack.Assumptions {
-			b.WriteString(fmt.Sprintf("  - %s\n", a))
+			writeLines(&b, wrapLines("  - ", "    ", a, termWidth))
 		}
 		b.WriteString("\n")
 	}
@@ -274,20 +275,23 @@ func RenderTerminal(data domain.ReportData, color bool) (string, error) {
 }
 
 type svgBarRow struct {
-	Index        int
-	Y            int
 	ScenarioName string
-	ScenarioID   string
-	BeforeDDStr  string
-	AfterDDStr   string
-	HasAfter     bool
-	BeforeWidth  int
+	LabelY       int
+	BeforeY      int
 	BeforeX      int
-	AfterWidth   int
-	AfterX       int
+	BeforeWidth  int
 	BeforeColor  string
+	BeforeText   string
+	BeforeTextX  int
+	BeforeTextY  int
+	HasAfter     bool
+	AfterY       int
+	AfterX       int
+	AfterWidth   int
 	AfterColor   string
-	RowHeight    int
+	AfterText    string
+	AfterTextX   int
+	AfterTextY   int
 }
 
 type htmlViewData struct {
@@ -310,6 +314,7 @@ type htmlViewData struct {
 	SVGHeight         int
 	SVGWidth          int
 	AxisX             int
+	AxisTop           int
 }
 
 var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
@@ -333,6 +338,15 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
 	"delta": func(after, before float64) float64 {
 		return after - before
 	},
+	"inc":             func(i int) int { return i + 1 },
+	"usd":             formatUSD,
+	"ars":             formatARS,
+	"deltaClass":      deltaClass,
+	"statusClass":     statusClass,
+	"resolutionClass": resolutionClass,
+	"quantityText":    quantityText,
+	"partialText":     partialText,
+	"quoteText":       func(p domain.Proposal) string { return formatUSD(p.QuotePriceUsed) + " per unit" },
 }).Parse(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -417,6 +431,14 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
   td.num, th.num { text-align: right; }
   
   .chart-wrapper { margin: 16px 0; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px; overflow-x: auto; }
+  svg { max-width: 100%; height: auto; }
+  h2.card-title, h3.proposal-title { margin: 0 0 12px 0; }
+  h3.proposal-title { font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: 13px; margin-top: 6px; }
+  .facts dt { color: var(--muted); }
+  .warn-box { border-left: 4px solid var(--warn); background: var(--warn-bg); padding: 8px 12px; margin-top: 8px; font-size: 13px; border-radius: 0 6px 6px 0; }
+  .delta-good { color: var(--ok); font-weight: 600; }
+  .delta-bad { color: var(--critical); font-weight: 600; }
   .disclaimer { font-size: 12px; color: var(--muted); margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--border); }
   ul { padding-left: 20px; font-size: 13px; }
   li { margin-bottom: 4px; }
@@ -428,14 +450,14 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
     <h1>{{.Title}}</h1>
     <div class="meta">FX CCL Rate: <strong>{{.FXRateCCL}} ARS/USD</strong> &bull; Base Currency: <strong>{{.BaseCurrency}}</strong></div>
   </header>
-
+  <main>
   <!-- Executive Summary Cards -->
   <div class="grid-2">
     <div class="kpi">
       <div class="kpi-label">WORST MACRO SCENARIO</div>
       <div class="kpi-value" style="color: {{.WorstLevelColor}};">{{.WorstDrawdownStr}}</div>
       <div style="font-size: 13px; font-weight: 600; margin-top: 4px;">{{.WorstScenarioName}}</div>
-      <div style="font-size: 12px; color: var(--muted);">Impact: {{.WorstImpactUSD}} USD</div>
+      <div style="font-size: 12px; color: var(--muted);">Impact: {{.WorstImpactUSD}}</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">FALSE DIVERSIFICATION (FDI)</div>
@@ -448,7 +470,7 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
   <!-- SPOF / False Diversification Alert -->
   {{if .SPOF.FalseDiversification}}
   <div class="card" style="border-color: var(--critical);">
-    <div class="card-title" style="color: var(--critical);">Single Point of Failure (SPOF) Alert</div>
+    <h2 class="card-title" style="color: var(--critical);">Single Point of Failure (SPOF) Alert</h2>
     <div class="alert-box">
       <div class="alert-title">CRITICAL: FALSE DIVERSIFICATION DETECTED</div>
       <div class="alert-desc">
@@ -463,31 +485,23 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
 
   <!-- Macro Scenarios Stress Test (Chart + Table) -->
   <div class="card">
-    <div class="card-title">Macro Scenarios Stress Test</div>
+    <h2 class="card-title">Macro Scenarios Stress Test</h2>
     
     <!-- SVG Bar Chart -->
     <div class="chart-wrapper">
-      <svg width="{{.SVGWidth}}" height="{{.SVGHeight}}" viewBox="0 0 {{.SVGWidth}} {{.SVGHeight}}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Macro scenario drawdowns comparison chart">
+      <svg width="{{.SVGWidth}}" height="{{.SVGHeight}}" viewBox="0 0 {{.SVGWidth}} {{.SVGHeight}}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Macro scenario drawdowns, current and with the proposed hedge">
         <title>Macro Scenario Drawdowns</title>
-        <desc>Horizontal bar chart illustrating portfolio drawdowns across macro stress scenarios before and after hedge antidote.</desc>
-        
-        <!-- Center Axis -->
-        <line x1="{{.AxisX}}" y1="20" x2="{{.AxisX}}" y2="{{.SVGHeight}}" stroke="#e5e7eb" stroke-width="2" stroke-dasharray="4" />
-        <text x="{{.AxisX}}" y="14" font-size="11" fill="#57606a" text-anchor="middle">0% Baseline</text>
-
+        <desc>Horizontal bar chart of the portfolio drawdown in each macro stress scenario, now and with the proposed hedge. Bar length is proportional to the drawdown, and the longest bar is the worst one. The table below has the same numbers.</desc>
+        <line x1="{{.AxisX}}" y1="{{.AxisTop}}" x2="{{.AxisX}}" y2="{{.SVGHeight}}" stroke="#57606a" stroke-width="1" stroke-dasharray="4" />
+        <text x="{{.AxisX}}" y="14" font-size="11" fill="#57606a" text-anchor="middle">0% baseline</text>
         {{range .SVGRows}}
-          <!-- Scenario Label -->
-          <text x="10" y="{{.Y}}" font-size="12" font-weight="600" fill="#1f2328">{{.ScenarioName}}</text>
-          
-          <!-- Before Bar -->
-          <rect x="{{.BeforeX}}" y="{{.Y}}" width="{{.BeforeWidth}}" height="12" rx="2" fill="{{.BeforeColor}}" />
-          <text x="210" y="{{.Y}}" font-size="11" fill="#57606a" text-anchor="end">{{.BeforeDDStr}}</text>
-          
-          <!-- After Bar (if hedged) -->
-          {{if .HasAfter}}
-          <rect x="{{.AfterX}}" y="{{.Y}}" width="{{.AfterWidth}}" height="10" rx="2" fill="{{.AfterColor}}" />
-          <text x="210" y="{{.Y}}" font-size="11" fill="#1a7f37" font-weight="600" text-anchor="end">{{.AfterDDStr}}</text>
-          {{end}}
+        <text x="10" y="{{.LabelY}}" font-size="12" font-weight="600" fill="#1f2328">{{.ScenarioName}}</text>
+        <rect x="{{.BeforeX}}" y="{{.BeforeY}}" width="{{.BeforeWidth}}" height="12" rx="2" fill="{{.BeforeColor}}" />
+        <text x="{{.BeforeTextX}}" y="{{.BeforeTextY}}" font-size="11" fill="#1f2328">{{.BeforeText}}</text>
+        {{if .HasAfter}}
+        <rect x="{{.AfterX}}" y="{{.AfterY}}" width="{{.AfterWidth}}" height="12" rx="2" fill="{{.AfterColor}}" />
+        <text x="{{.AfterTextX}}" y="{{.AfterTextY}}" font-size="11" fill="#1f2328" font-weight="600">{{.AfterText}}</text>
+        {{end}}
         {{end}}
       </svg>
     </div>
@@ -496,11 +510,11 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
     <table>
       <thead>
         <tr>
-          <th>Status</th>
-          <th>Scenario</th>
-          <th class="num">Drawdown USD</th>
-          <th class="num">Impact USD</th>
-          <th class="num">Impact ARS</th>
+          <th scope="col">Status</th>
+          <th scope="col">Scenario</th>
+          <th scope="col" class="num">Drawdown USD</th>
+          <th scope="col" class="num">Impact USD</th>
+          <th scope="col" class="num">Impact ARS</th>
         </tr>
       </thead>
       <tbody>
@@ -509,8 +523,8 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
           <td><span class="badge {{levelClass .DrawdownUSD}}">{{level .DrawdownUSD}}</span></td>
           <td><strong>{{.Name}}</strong> <span style="color: var(--muted); font-size: 11px;">({{.ID}})</span></td>
           <td class="num">{{formatPercent .DrawdownUSD}}</td>
-          <td class="num">${{.ImpactUSD.StringFixed 2}}</td>
-          <td class="num">${{.ImpactARS.StringFixed 2}}</td>
+          <td class="num">{{usd .ImpactUSD}}</td>
+          <td class="num">{{ars .ImpactARS}}</td>
         </tr>
         {{end}}
       </tbody>
@@ -520,36 +534,39 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
   <!-- Antidote / Proposed Trade Section -->
   {{if .Antidote}}
   <div class="card">
-    <div class="card-title">Hedge Proposals (Antidote)</div>
-    <div style="font-size: 13px; margin-bottom: 12px;">Outcome Status: <span class="badge badge-ok">{{.Antidote.Status}}</span></div>
+    <h2 class="card-title">Hedge Proposals (Antidote)</h2>
+    <div style="font-size: 13px; margin-bottom: 12px;">Outcome status: <span class="badge {{statusClass .Antidote.Status}}">{{.Antidote.Status}}</span></div>
     {{if .Antidote.Reason}}
     <div style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">{{.Antidote.Reason}}</div>
     {{end}}
 
     {{range $idx, $prop := .Antidote.Proposals}}
     <div style="background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
-      <div style="font-size: 14px; font-weight: 700; color: var(--accent);">
-        Proposal #{{$idx}}: Buy {{$prop.Antidote}} via {{$prop.SourceKind}}{{if $prop.SourceSymbol}} (Funded by {{$prop.SourceSymbol}}){{end}}
-      </div>
-      <div style="font-size: 13px; margin-top: 6px;">
-        Amount: <strong>${{$prop.AmountUSD.StringFixed 2}} USD</strong> (${{$prop.AmountARS.StringFixed 2}} ARS) &bull;
-        Est. Quantity: <strong>{{$prop.EstimatedQuantity.StringFixed 4}}</strong> &bull;
-        Target: <strong>{{$prop.TargetScenarioID}}</strong>
-      </div>
+      <h3 class="proposal-title">Proposal #{{inc $idx}}: Buy {{$prop.Antidote}} via {{$prop.SourceKind}}{{if $prop.SourceSymbol}} (funded by {{$prop.SourceSymbol}}){{end}}</h3>
+      <dl class="facts">
+        <dt>Amount</dt><dd>{{usd $prop.AmountUSD}} ({{ars $prop.AmountARS}})</dd>
+        <dt>Quantity</dt><dd>{{quantityText $prop}}</dd>
+        {{if not $prop.QuotePriceUsed.IsZero}}<dt>Quote used</dt><dd>{{quoteText $prop}}</dd>{{end}}
+        {{if not $prop.ResidualAmount.IsZero}}<dt>Left as cash</dt><dd>{{usd $prop.ResidualAmount}}</dd>{{end}}
+        <dt>Target scenario</dt><dd>{{$prop.TargetScenarioID}}</dd>
+      </dl>
+      {{if $prop.Partial}}
+      <div class="warn-box"><strong>PARTIAL.</strong> {{partialText $prop}}</div>
+      {{end}}
       {{if $prop.SideEffects}}
-      <div style="font-size: 12px; color: var(--warn); margin-top: 4px;">
-        Side Effects: {{range $s := $prop.SideEffects}}{{$s}} {{end}}
+      <div style="font-size: 12px; color: var(--warn); margin-top: 6px;">
+        <strong>Side effects:</strong>
+        <ul>{{range $s := $prop.SideEffects}}<li>{{$s}}</li>{{end}}</ul>
       </div>
       {{end}}
-
       {{if $prop.Matrix}}
       <table style="margin-top: 8px;">
         <thead>
           <tr>
-            <th>Scenario</th>
-            <th class="num">Before</th>
-            <th class="num">After</th>
-            <th class="num">Delta</th>
+            <th scope="col">Scenario</th>
+            <th scope="col" class="num">Before</th>
+            <th scope="col" class="num">After</th>
+            <th scope="col" class="num">Delta</th>
           </tr>
         </thead>
         <tbody>
@@ -558,7 +575,7 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
             <td>{{.ScenarioID}}</td>
             <td class="num">{{formatPercent .DrawdownBefore}}</td>
             <td class="num">{{formatPercent .DrawdownAfter}}</td>
-            <td class="num" style="color: var(--ok); font-weight: 600;">{{formatPercent (delta .DrawdownAfter .DrawdownBefore)}}</td>
+            <td class="num {{deltaClass (delta .DrawdownAfter .DrawdownBefore)}}">{{formatPercent (delta .DrawdownAfter .DrawdownBefore)}}</td>
           </tr>
           {{end}}
         </tbody>
@@ -572,24 +589,24 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
   <!-- Portfolio Positions Breakdown -->
   {{if .Positions}}
   <div class="card">
-    <div class="card-title">Portfolio Positions &amp; Loss Attribution</div>
+    <h2 class="card-title">Portfolio Positions &amp; Loss Attribution</h2>
     <table>
       <thead>
         <tr>
-          <th>Symbol</th>
-          <th>Resolution</th>
-          <th class="num">Value USD</th>
-          <th class="num">Value ARS</th>
-          <th class="num">Loss Share</th>
+          <th scope="col">Symbol</th>
+          <th scope="col">Resolution</th>
+          <th scope="col" class="num">Value USD</th>
+          <th scope="col" class="num">Value ARS</th>
+          <th scope="col" class="num">Loss Share</th>
         </tr>
       </thead>
       <tbody>
         {{range .Positions}}
         <tr>
           <td><strong>{{.Symbol}}</strong></td>
-          <td><span class="badge badge-ok">{{.Resolution}}</span></td>
-          <td class="num">${{.ValueUSD.StringFixed 2}}</td>
-          <td class="num">${{.ValueARS.StringFixed 2}}</td>
+          <td><span class="badge {{resolutionClass .Resolution}}">{{.Resolution}}</span></td>
+          <td class="num">{{usd .ValueUSD}}</td>
+          <td class="num">{{ars .ValueARS}}</td>
           <td class="num">{{formatPercentRaw .LossShare}}</td>
         </tr>
         {{end}}
@@ -601,7 +618,7 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
   <!-- Warnings & Assumptions -->
   {{if or .Warnings .Assumptions}}
   <div class="card">
-    <div class="card-title">Warnings &amp; Model Assumptions</div>
+    <h2 class="card-title">Warnings &amp; Model Assumptions</h2>
     {{if .Warnings}}
     <div style="margin-bottom: 12px;">
       <strong style="font-size: 13px; color: var(--warn);">Warnings:</strong>
@@ -625,13 +642,14 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
   </div>
   {{end}}
 
+  </main>
   <!-- Disclaimer Footer -->
-  <div class="disclaimer">
+  <footer class="disclaimer">
     <strong>Financial Chaos Engineering Stress Test Notice:</strong>
     This stress test is generated deterministically using sector and macro sensitivity factor models.
     Betas and macro shocks are calibrated reference assumptions, not forecasts or investment advice.
     Hedge proposals represent simulated risk-mitigation allocations and do not guarantee returns.
-  </div>
+  </footer>
 </div>
 </body>
 </html>
@@ -669,87 +687,7 @@ func RenderHTML(data domain.ReportData) ([]byte, error) {
 		worstColor = "#9a6700"
 	}
 
-	// Prepare SVG Bar Rows
-	// Axis X at 450 (width 700). Max scale is 50% = 220px.
-	const (
-		svgWidth  = 720
-		axisX     = 460
-		maxPx     = 220.0
-		rowHeight = 48
-	)
-
-	// Map after drawdowns if proposal matrix exists
-	afterMap := make(map[string]float64)
-	if data.Antidote != nil && len(data.Antidote.Proposals) > 0 {
-		for _, m := range data.Antidote.Proposals[0].Matrix {
-			afterMap[m.ScenarioID] = m.DrawdownAfter
-		}
-	}
-
-	svgRows := make([]svgBarRow, len(scenarios))
-	for i, s := range scenarios {
-		yBase := 40 + i*rowHeight
-
-		// Scale: 100% drawdown = maxPx
-		beforeFrac := math.Abs(s.DrawdownUSD)
-		if beforeFrac > 1.0 {
-			beforeFrac = 1.0
-		}
-		beforeWidth := int(beforeFrac * maxPx)
-		if beforeWidth < 2 && math.Abs(s.DrawdownUSD) > 0.001 {
-			beforeWidth = 2
-		}
-
-		// Negative drawdowns go left of axisX
-		beforeX := axisX - beforeWidth
-		if s.DrawdownUSD > 0 {
-			beforeX = axisX
-		}
-
-		beforeColor := "#cf222e" // critical red
-		if s.DrawdownUSD > -0.05 {
-			beforeColor = "#1a7f37" // green
-		} else if s.DrawdownUSD > -0.15 {
-			beforeColor = "#9a6700" // warn yellow
-		}
-
-		row := svgBarRow{
-			Index:        i,
-			Y:            yBase,
-			ScenarioName: s.Name,
-			ScenarioID:   s.ID,
-			BeforeDDStr:  formatPercent(s.DrawdownUSD),
-			BeforeWidth:  beforeWidth,
-			BeforeX:      beforeX,
-			BeforeColor:  beforeColor,
-			RowHeight:    rowHeight,
-		}
-
-		if afterDD, ok := afterMap[s.ID]; ok {
-			row.HasAfter = true
-			row.AfterDDStr = formatPercent(afterDD)
-			afterFrac := math.Abs(afterDD)
-			if afterFrac > 1.0 {
-				afterFrac = 1.0
-			}
-			afterWidth := int(afterFrac * maxPx)
-			if afterWidth < 2 && math.Abs(afterDD) > 0.001 {
-				afterWidth = 2
-			}
-			afterX := axisX - afterWidth
-			if afterDD > 0 {
-				afterX = axisX
-			}
-			row.AfterWidth = afterWidth
-			row.AfterX = afterX
-			row.AfterColor = "#0969da" // blue for hedged
-		}
-
-		svgRows[i] = row
-	}
-
-	svgHeight := 50 + len(scenarios)*rowHeight
-
+	svgRows, svgHeight := buildSVGRows(scenarios, data.Antidote)
 	baseCurr := string(data.Attack.BaseCurrency)
 	if baseCurr == "" {
 		baseCurr = "USD"
@@ -762,7 +700,7 @@ func RenderHTML(data domain.ReportData) ([]byte, error) {
 		WorstScenarioName: worst.Name,
 		WorstScenarioID:   worst.ID,
 		WorstDrawdownStr:  formatPercent(worst.DrawdownUSD),
-		WorstImpactUSD:    worst.ImpactUSD.StringFixed(2),
+		WorstImpactUSD:    formatUSD(worst.ImpactUSD),
 		WorstLevel:        worstLvl,
 		WorstLevelColor:   worstColor,
 		SPOF:              data.Attack.SPOF,
@@ -774,7 +712,8 @@ func RenderHTML(data domain.ReportData) ([]byte, error) {
 		SVGRows:           svgRows,
 		SVGHeight:         svgHeight,
 		SVGWidth:          svgWidth,
-		AxisX:             axisX,
+		AxisX:             svgAxisX,
+		AxisTop:           svgAxisTop,
 	}
 
 	var buf bytes.Buffer
