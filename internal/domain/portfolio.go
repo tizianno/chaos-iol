@@ -75,10 +75,10 @@ func NewPortfolio(raw RawPortfolio) (Portfolio, error) {
 	for i, p := range raw.Positions {
 		field := fmt.Sprintf("positions[%d]", i)
 		symbol := NormalizeSymbol(p.Symbol)
-		switch {
-		case symbol == "":
-			return Portfolio{}, &FieldError{Field: field + ".symbol", Value: p.Symbol, Reason: "must not be empty"}
-		case symbol == SymbolCashARS || symbol == SymbolCashUSD:
+		if err := checkSymbol(field+".symbol", p.Symbol, symbol); err != nil {
+			return Portfolio{}, err
+		}
+		if symbol == SymbolCashARS || symbol == SymbolCashUSD {
 			return Portfolio{}, &FieldError{Field: field + ".symbol", Value: symbol, Reason: "reserved name; send cash in cash_ars or cash_usd"}
 		}
 		if _, dup := seen[symbol]; dup {
