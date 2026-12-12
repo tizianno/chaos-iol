@@ -51,8 +51,3 @@ type Money struct {
 func NewPortfolio(raw RawPortfolio) (Portfolio, error) {
 	return Portfolio{}, errors.New("not implemented")
 }
-
-// Convert converts m to another currency with the CCL rate (ARS per USD).
-func Convert(m Money, to Currency, rate decimal.Decimal) (Money, error) {
-	return Money{}, errors.New("not implemented")
-}
