@@ -38,9 +38,11 @@ func (s *Server) HTTPHandler(token string) (http.Handler, error) {
 	)
 
 	var mcpRoute http.Handler = mcpHandler
+	// Outermost runs first: auth, then the slot limit, then the body cap, so a
+	// caller without the token can never take a slot.
 	mcpRoute = limitBody(mcpRoute)
-	mcpRoute = requireBearer(token, mcpRoute)
 	mcpRoute = limitInFlight(mcpRoute)
+	mcpRoute = requireBearer(token, mcpRoute)
 	mcpRoute = s.logRequests(mcpRoute)
 
 	mux := http.NewServeMux()

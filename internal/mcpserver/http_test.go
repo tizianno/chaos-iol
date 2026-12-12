@@ -1,12 +1,15 @@
 package mcpserver
 
 import (
+	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/tizianno/chaos-iol/internal/domain"
 )
@@ -166,4 +169,86 @@ func TestHTTPGetMCPIsMethodNotAllowed(t *testing.T) {
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("status = %d; want %d", rec.Code, http.StatusMethodNotAllowed)
 	}
+}
+
+// blockingAttacker holds every run until release is closed.
+type blockingAttacker struct {
+	started chan struct{}
+	release chan struct{}
+}
+
+func (b *blockingAttacker) Run(ctx context.Context, _ domain.Portfolio, _ domain.AttackRequest) (domain.AttackResult, error) {
+	b.started <- struct{}{}
+	select {
+	case <-b.release:
+	case <-ctx.Done():
+	}
+	return domain.AttackResult{SchemaVersion: domain.SchemaVersion}, nil
+}
+
+// Without the token a caller must get 401 even when every slot is busy;
+// otherwise anyone can lock real clients out with 503.
+func TestHTTPUnauthenticatedRequestNeverUsesASlot(t *testing.T) {
+	attacker := &blockingAttacker{started: make(chan struct{}, maxInFlight), release: make(chan struct{})}
+	deps := Deps{
+		Scenarios: fakeScenarios{scenarios: []domain.Scenario{{ID: "us_tech_crash", Name: "US tech crash"}}},
+		Attacker:  attacker,
+		Finder:    fakeFinder{},
+		Reports:   &fakeReports{},
+	}
+	handler, err := New(deps, "test", slog.New(slog.DiscardHandler)).HTTPHandler(testToken)
+	if err != nil {
+		t.Fatalf("HTTPHandler() error = %v; want nil", err)
+	}
+	srv := httptest.NewServer(handler)
+	defer srv.Close()
+
+	const attackBody = `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run_chaos_attack","arguments":` +
+		`{"positions":[{"symbol":"SPY","quantity":"1","market_value":"100","currency":"USD"}],"fx_rate_ccl":"1000"}}}`
+	post := func(token string) (int, error) {
+		req, reqErr := http.NewRequest(http.MethodPost, srv.URL+"/mcp", strings.NewReader(attackBody))
+		if reqErr != nil {
+			return 0, reqErr
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json, text/event-stream")
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		resp, doErr := srv.Client().Do(req)
+		if doErr != nil {
+			return 0, doErr
+		}
+		defer resp.Body.Close()
+		return resp.StatusCode, nil
+	}
+
+	var wg sync.WaitGroup
+	for range maxInFlight {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if code, postErr := post(testToken); postErr != nil || code != http.StatusOK {
+				t.Errorf("slow authenticated request = %d, %v; want 200", code, postErr)
+			}
+		}()
+	}
+	for range maxInFlight {
+		select {
+		case <-attacker.started:
+		case <-time.After(10 * time.Second):
+			close(attacker.release)
+			t.Fatal("authenticated requests did not reach the attacker; slots are not filled")
+		}
+	}
+
+	if code, postErr := post(""); postErr != nil || code != http.StatusUnauthorized {
+		t.Errorf("request without token = %d, %v; want %d", code, postErr, http.StatusUnauthorized)
+	}
+	if code, postErr := post(testToken); postErr != nil || code != http.StatusServiceUnavailable {
+		t.Errorf("authenticated request with full slots = %d, %v; want %d", code, postErr, http.StatusServiceUnavailable)
+	}
+
+	close(attacker.release)
+	wg.Wait()
 }
