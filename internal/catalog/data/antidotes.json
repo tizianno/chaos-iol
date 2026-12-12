@@ -1,0 +1,79 @@
+{
+  "version": "1.0.0",
+  "reviewed_on": "2026-11-28",
+  "source": "sector-calibrated reference assumptions (not investment advice)",
+  "antidotes": [
+    {
+      "symbol": "GLD",
+      "hedges": [
+        "US_TECH",
+        "US_BROAD",
+        "FX_CCL",
+        "AR_SOVEREIGN"
+      ],
+      "min_liquidity_score": 0.7
+    },
+    {
+      "symbol": "XLP",
+      "hedges": [
+        "US_TECH",
+        "FX_CCL",
+        "AR_SOVEREIGN"
+      ],
+      "min_liquidity_score": 0.7
+    },
+    {
+      "symbol": "KO",
+      "hedges": [
+        "US_TECH",
+        "FX_CCL",
+        "AR_SOVEREIGN"
+      ],
+      "min_liquidity_score": 0.7
+    },
+    {
+      "symbol": "BRKB",
+      "hedges": [
+        "US_TECH",
+        "FX_CCL",
+        "AR_SOVEREIGN"
+      ],
+      "min_liquidity_score": 0.7
+    },
+    {
+      "symbol": "SPY",
+      "hedges": [
+        "FX_CCL",
+        "AR_SOVEREIGN"
+      ],
+      "min_liquidity_score": 0.7
+    },
+    {
+      "symbol": "XLE",
+      "hedges": [
+        "US_TECH",
+        "FX_CCL",
+        "AR_SOVEREIGN"
+      ],
+      "min_liquidity_score": 0.7
+    },
+    {
+      "symbol": "S29E7",
+      "hedges": [
+        "US_TECH",
+        "US_BROAD",
+        "COMMODITIES"
+      ],
+      "min_liquidity_score": 0.7
+    },
+    {
+      "symbol": "FCI_MM_ARS",
+      "hedges": [
+        "US_TECH",
+        "US_BROAD",
+        "COMMODITIES"
+      ],
+      "min_liquidity_score": 0.7
+    }
+  ]
+}

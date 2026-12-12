@@ -1,0 +1,41 @@
+# Build output
+/bin/
+/dist/
+/chaos-iol
+/cmd/chaos-iol/chaos-iol
+*.exe
+
+# Test and profiling output
+*.test
+*.out
+*.prof
+coverage.*
+
+# Local Go workspace files
+go.work
+go.work.sum
+
+# Secrets and local config (never commit credentials)
+.env
+.env.*
+!.env.example
+
+# Private or real data (portfolios are sensitive; fixtures are synthetic)
+/local/
+*.private.json
+
+# Generated reports
+/chaos-iol-reports/
+/*.html
+
+# AI assistant and editor files
+.claude/
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db

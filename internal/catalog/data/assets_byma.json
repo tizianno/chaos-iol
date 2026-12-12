@@ -1,0 +1,462 @@
+{
+  "version": "1.0.0",
+  "reviewed_on": "2026-11-28",
+  "source": "sector-calibrated reference assumptions (not investment advice)",
+  "assets": [
+    {
+      "symbol": "NVDA",
+      "name": "NVIDIA CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.98,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "US_TECH": 1.45,
+        "US_BROAD": 0.25
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "QQQ",
+      "name": "Invesco QQQ CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.97,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "US_TECH": 1.0,
+        "US_BROAD": 0.15
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "MELI",
+      "name": "MercadoLibre CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.94,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "US_TECH": 1.3,
+        "US_BROAD": 0.25
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "AAPL",
+      "name": "Apple CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.98,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "US_TECH": 1.05,
+        "US_BROAD": 0.28
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "MSFT",
+      "name": "Microsoft CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.97,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "US_TECH": 1.05,
+        "US_BROAD": 0.28
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "AMZN",
+      "name": "Amazon CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.96,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "US_TECH": 1.2,
+        "US_BROAD": 0.25
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "GOOGL",
+      "name": "Alphabet CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.95,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "US_TECH": 1.1,
+        "US_BROAD": 0.25
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "META",
+      "name": "Meta Platforms CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.94,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "US_TECH": 1.3,
+        "US_BROAD": 0.22
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "SPY",
+      "name": "SPDR S&P 500 CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.98,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "US_BROAD": 1.0,
+        "US_TECH": 0.0
+      },
+      "is_antidote": true
+    },
+    {
+      "symbol": "DIA",
+      "name": "SPDR Dow Jones CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.92,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "US_BROAD": 0.9,
+        "US_TECH": 0.1
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "BRKB",
+      "name": "Berkshire Hathaway B CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.93,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "US_BROAD": 0.85,
+        "US_TECH": 0.05
+      },
+      "is_antidote": true
+    },
+    {
+      "symbol": "GLD",
+      "name": "SPDR Gold Shares CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.95,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "COMMODITIES": 0.9,
+        "US_TECH": 0.0,
+        "US_BROAD": 0.05
+      },
+      "is_antidote": true
+    },
+    {
+      "symbol": "XLP",
+      "name": "Consumer Staples Select Sector CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.92,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "US_BROAD": 0.45,
+        "US_TECH": 0.05
+      },
+      "is_antidote": true
+    },
+    {
+      "symbol": "KO",
+      "name": "Coca-Cola CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.94,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "US_BROAD": 0.45,
+        "US_TECH": 0.05
+      },
+      "is_antidote": true
+    },
+    {
+      "symbol": "XLE",
+      "name": "Energy Select Sector CEDEAR",
+      "class": "CEDEAR",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.91,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "COMMODITIES": 0.85,
+        "US_BROAD": 0.4
+      },
+      "is_antidote": true
+    },
+    {
+      "symbol": "GGAL",
+      "name": "Grupo Financiero Galicia",
+      "class": "EQUITY_AR",
+      "native_currency": "ARS",
+      "settlement": "24H",
+      "liquidity_score": 0.9,
+      "sensitivities": {
+        "AR_SOVEREIGN": 1.4,
+        "FX_CCL": 0.5
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "BMA",
+      "name": "Banco Macro",
+      "class": "EQUITY_AR",
+      "native_currency": "ARS",
+      "settlement": "24H",
+      "liquidity_score": 0.85,
+      "sensitivities": {
+        "AR_SOVEREIGN": 1.3,
+        "FX_CCL": 0.45
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "BBAR",
+      "name": "BBVA Argentina",
+      "class": "EQUITY_AR",
+      "native_currency": "ARS",
+      "settlement": "24H",
+      "liquidity_score": 0.8,
+      "sensitivities": {
+        "AR_SOVEREIGN": 1.2,
+        "FX_CCL": 0.4
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "YPFD",
+      "name": "YPF",
+      "class": "EQUITY_AR",
+      "native_currency": "ARS",
+      "settlement": "24H",
+      "liquidity_score": 0.9,
+      "sensitivities": {
+        "AR_SOVEREIGN": 1.05,
+        "FX_CCL": 0.8,
+        "COMMODITIES": 0.45
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "PAMP",
+      "name": "Pampa Energia",
+      "class": "EQUITY_AR",
+      "native_currency": "ARS",
+      "settlement": "24H",
+      "liquidity_score": 0.85,
+      "sensitivities": {
+        "AR_SOVEREIGN": 0.85,
+        "FX_CCL": 0.7
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "TGSU2",
+      "name": "Transportadora de Gas del Sur",
+      "class": "EQUITY_AR",
+      "native_currency": "ARS",
+      "settlement": "24H",
+      "liquidity_score": 0.7,
+      "sensitivities": {
+        "AR_SOVEREIGN": 0.7,
+        "FX_CCL": 0.65
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "ALUA",
+      "name": "Aluar",
+      "class": "EQUITY_AR",
+      "native_currency": "ARS",
+      "settlement": "24H",
+      "liquidity_score": 0.65,
+      "sensitivities": {
+        "AR_SOVEREIGN": 0.9,
+        "FX_CCL": 0.75,
+        "COMMODITIES": 0.3
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "TXAR",
+      "name": "Ternium Argentina",
+      "class": "EQUITY_AR",
+      "native_currency": "ARS",
+      "settlement": "24H",
+      "liquidity_score": 0.65,
+      "sensitivities": {
+        "AR_SOVEREIGN": 0.95,
+        "FX_CCL": 0.85,
+        "COMMODITIES": 0.25
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "CEPU",
+      "name": "Central Puerto",
+      "class": "EQUITY_AR",
+      "native_currency": "ARS",
+      "settlement": "24H",
+      "liquidity_score": 0.7,
+      "sensitivities": {
+        "AR_SOVEREIGN": 0.8,
+        "FX_CCL": 0.7
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "AL30",
+      "name": "Bonar 2030 (ARS)",
+      "class": "SOVEREIGN_USD",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.95,
+      "sensitivities": {
+        "AR_SOVEREIGN": 1.0,
+        "FX_CCL": 0
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "AL30D",
+      "name": "Bonar 2030 (USD)",
+      "class": "SOVEREIGN_USD",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.95,
+      "sensitivities": {
+        "AR_SOVEREIGN": 1.0,
+        "FX_CCL": 0
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "GD30",
+      "name": "Global 2030 (ARS)",
+      "class": "SOVEREIGN_USD",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.93,
+      "sensitivities": {
+        "AR_SOVEREIGN": 1.0,
+        "FX_CCL": 0
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "GD30D",
+      "name": "Global 2030 (USD)",
+      "class": "SOVEREIGN_USD",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.93,
+      "sensitivities": {
+        "AR_SOVEREIGN": 1.0,
+        "FX_CCL": 0
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "AE38",
+      "name": "Bonar 2038 (ARS)",
+      "class": "SOVEREIGN_USD",
+      "native_currency": "USD",
+      "settlement": "24H",
+      "liquidity_score": 0.9,
+      "sensitivities": {
+        "AR_SOVEREIGN": 1.1,
+        "FX_CCL": 0
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "S29E7",
+      "name": "Short LECAP (Jan 29 2027)",
+      "class": "LECAP_ARS",
+      "native_currency": "ARS",
+      "settlement": "24H",
+      "liquidity_score": 0.9,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "ARS_RATES": 0.85
+      },
+      "is_antidote": true
+    },
+    {
+      "symbol": "S26F7",
+      "name": "Short LECAP (Feb 26 2027)",
+      "class": "LECAP_ARS",
+      "native_currency": "ARS",
+      "settlement": "24H",
+      "liquidity_score": 0.9,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "ARS_RATES": 0.85
+      },
+      "is_antidote": false
+    },
+    {
+      "symbol": "FCI_MM_ARS",
+      "name": "ARS money market fund",
+      "class": "MONEY_MARKET_ARS",
+      "native_currency": "ARS",
+      "settlement": "CI",
+      "liquidity_score": 0.98,
+      "sensitivities": {
+        "FX_CCL": 0,
+        "ARS_RATES": 0.1
+      },
+      "is_antidote": true
+    },
+    {
+      "symbol": "CASH_ARS",
+      "name": "Argentine pesos cash",
+      "class": "CASH",
+      "native_currency": "ARS",
+      "settlement": "CI",
+      "liquidity_score": 1.0,
+      "sensitivities": {},
+      "is_antidote": false
+    },
+    {
+      "symbol": "CASH_USD",
+      "name": "US dollars cash",
+      "class": "CASH",
+      "native_currency": "USD",
+      "settlement": "CI",
+      "liquidity_score": 1.0,
+      "sensitivities": {},
+      "is_antidote": false
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "version": "1.0.0",
+  "reviewed_on": "2026-11-28",
+  "source": "sector-calibrated reference assumptions (not investment advice)",
+  "scenarios": [
+    {
+      "id": "fx_jump_25",
+      "name": "CCL jump (+25%)",
+      "description": "Sudden peso devaluation: the CCL dollar rises 25% and Argentine sovereign debt sells off.",
+      "rationale": "Mirrors a devaluation episode with a bond sell-off and falling peso yields.",
+      "shocks": {
+        "FX_CCL": 0.25,
+        "AR_SOVEREIGN": -0.1,
+        "ARS_RATES": -0.04
+      }
+    },
+    {
+      "id": "carry_trap",
+      "name": "FX compression with positive peso rates",
+      "description": "The peso appreciates in real terms while peso rates rise, which hurts dollar-linked holdings.",
+      "rationale": "Mirrors a carry-trade period where the dollar falls and peso assets gain.",
+      "shocks": {
+        "FX_CCL": -0.12,
+        "ARS_RATES": 0.06,
+        "AR_SOVEREIGN": 0.08
+      }
+    },
+    {
+      "id": "us_tech_crash",
+      "name": "US tech sell-off (-18%)",
+      "description": "US technology falls 18% and the broad market follows.",
+      "rationale": "Mirrors a valuation reset in US growth stocks with a mild rotation to commodities.",
+      "shocks": {
+        "US_TECH": -0.18,
+        "US_BROAD": -0.09,
+        "COMMODITIES": 0.03
+      }
+    },
+    {
+      "id": "ar_risk_shock",
+      "name": "Country-risk shock (+350 bps)",
+      "description": "Argentine country risk jumps 350 bps, sovereign assets fall and the CCL rate rises.",
+      "rationale": "Mirrors a political or fiscal shock that hits sovereign debt and the peso together.",
+      "shocks": {
+        "AR_SOVEREIGN": -0.25,
+        "FX_CCL": 0.15,
+        "US_BROAD": 0.0
+      }
+    },
+    {
+      "id": "global_stagflation",
+      "name": "Global stagflation",
+      "description": "Global growth stalls while inflation lifts commodities and hits equities.",
+      "rationale": "Mirrors a stagflation regime where equities fall and real assets rise.",
+      "shocks": {
+        "US_BROAD": -0.14,
+        "US_TECH": -0.16,
+        "COMMODITIES": 0.12
+      }
+    }
+  ]
+}
