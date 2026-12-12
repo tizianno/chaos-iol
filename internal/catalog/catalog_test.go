@@ -383,6 +383,13 @@ func TestLoad_ValidationErrors(t *testing.T) {
 			wantErrSub: "has is_antidote: false",
 		},
 		{
+			name:       "antidote less liquid than its own minimum",
+			assets:     validAssets,
+			scenarios:  validScenarios,
+			antidotes:  strings.Replace(validAntidotes, `"min_liquidity_score": 0.7`, `"min_liquidity_score": 0.99`, 1),
+			wantErrSub: "below its minimum",
+		},
+		{
 			name:       "unknown field rejected by strict decoder",
 			assets:     strings.Replace(validAssets, `"is_antidote": false`, `"is_antidote": false, "extra_field": 123`, 1),
 			scenarios:  validScenarios,

@@ -11,6 +11,7 @@ import (
 	"io"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/tizianno/chaos-iol/internal/domain"
@@ -19,39 +20,36 @@ import (
 //go:embed data/*.json
 var dataFS embed.FS
 
-var (
-	lecapPattern = regexp.MustCompile(`^S\d{2}[A-Z]\d$`)
+// lecapPattern matches LECAP tickers such as S29E7.
+var lecapPattern = regexp.MustCompile(`^S\d{2}[A-Z]\d$`)
 
-	validFactors = map[domain.RiskFactor]bool{
-		domain.FactorFXCCL:       true,
-		domain.FactorARSovereign: true,
-		domain.FactorUSTech:      true,
-		domain.FactorUSBroad:     true,
-		domain.FactorARSRates:    true,
-		domain.FactorCommodities: true,
-	}
-
-	validAssetClasses = map[domain.AssetClass]bool{
-		domain.ClassCEDEAR:       true,
-		domain.ClassEquityAR:     true,
-		domain.ClassSovereignUSD: true,
-		domain.ClassCorpBondUSD:  true,
-		domain.ClassLecapARS:     true,
-		domain.ClassMoneyMarket:  true,
-		domain.ClassCash:         true,
-	}
-
-	validCurrencies = map[domain.Currency]bool{
-		domain.ARS: true,
-		domain.USD: true,
-	}
-
-	validSettlements = map[domain.Settlement]bool{
-		domain.SettleCI:  true,
-		domain.Settle24H: true,
-		domain.Settle48H: true,
-	}
+// Profiles given to symbols that are not in the catalog. They are
+// approximations, and the result always warns about them.
+const (
+	lecapLiquidity       = 0.9
+	lecapRatesBeta       = 0.85
+	moneyMarketLiquidity = 0.98
+	moneyMarketRatesBeta = 0.1
+	fallbackLiquidity    = 0.5
 )
+
+func isKnownFactor(f domain.RiskFactor) bool { return slices.Contains(domain.AllFactors, f) }
+
+func isKnownClass(c domain.AssetClass) bool {
+	switch c {
+	case domain.ClassCEDEAR, domain.ClassEquityAR, domain.ClassSovereignUSD, domain.ClassCorpBondUSD,
+		domain.ClassLecapARS, domain.ClassMoneyMarket, domain.ClassCash:
+		return true
+	default:
+		return false
+	}
+}
+
+func isKnownCurrency(c domain.Currency) bool { return c == domain.ARS || c == domain.USD }
+
+func isKnownSettlement(s domain.Settlement) bool {
+	return s == domain.SettleCI || s == domain.Settle24H || s == domain.Settle48H
+}
 
 type assetsFile struct {
 	Version    string                `json:"version"`
@@ -152,13 +150,13 @@ func loadFromReaders(assetsR, scenariosR, antidotesR io.Reader) (*Catalog, error
 		if _, exists := assetsMap[a.Symbol]; exists {
 			return nil, fmt.Errorf("duplicate asset symbol: %s", a.Symbol)
 		}
-		if !validAssetClasses[a.Class] {
+		if !isKnownClass(a.Class) {
 			return nil, fmt.Errorf("invalid asset class %q for %s", a.Class, a.Symbol)
 		}
-		if !validCurrencies[a.NativeCurrency] {
+		if !isKnownCurrency(a.NativeCurrency) {
 			return nil, fmt.Errorf("invalid native currency %q for %s", a.NativeCurrency, a.Symbol)
 		}
-		if !validSettlements[a.Settlement] {
+		if !isKnownSettlement(a.Settlement) {
 			return nil, fmt.Errorf("invalid settlement %q for %s", a.Settlement, a.Symbol)
 		}
 		if math.IsNaN(a.LiquidityScore) || math.IsInf(a.LiquidityScore, 0) || a.LiquidityScore < 0 || a.LiquidityScore > 1 {
@@ -166,7 +164,7 @@ func loadFromReaders(assetsR, scenariosR, antidotesR io.Reader) (*Catalog, error
 		}
 
 		for factor, beta := range a.Sensitivities {
-			if !validFactors[factor] {
+			if !isKnownFactor(factor) {
 				return nil, fmt.Errorf("unknown risk factor %q for %s", factor, a.Symbol)
 			}
 			if math.IsNaN(beta) || math.IsInf(beta, 0) || beta < -5 || beta > 5 {
@@ -199,7 +197,7 @@ func loadFromReaders(assetsR, scenariosR, antidotesR io.Reader) (*Catalog, error
 		}
 
 		for factor, shock := range s.Shocks {
-			if !validFactors[factor] {
+			if !isKnownFactor(factor) {
 				return nil, fmt.Errorf("scenario %s has unknown risk factor %q", s.ID, factor)
 			}
 			if math.IsNaN(shock) || math.IsInf(shock, 0) || shock <= -1 {
@@ -232,12 +230,15 @@ func loadFromReaders(assetsR, scenariosR, antidotesR io.Reader) (*Catalog, error
 			return nil, fmt.Errorf("antidote %s has no hedge factors", ant.Symbol)
 		}
 		for _, f := range ant.Hedges {
-			if !validFactors[f] {
+			if !isKnownFactor(f) {
 				return nil, fmt.Errorf("antidote %s has unknown hedge factor %q", ant.Symbol, f)
 			}
 		}
 		if math.IsNaN(ant.MinLiquidityScore) || math.IsInf(ant.MinLiquidityScore, 0) || ant.MinLiquidityScore < 0 || ant.MinLiquidityScore > 1 {
 			return nil, fmt.Errorf("antidote %s has invalid min liquidity score %f", ant.Symbol, ant.MinLiquidityScore)
+		}
+		if asset.LiquidityScore < ant.MinLiquidityScore {
+			return nil, fmt.Errorf("antidote %s has liquidity score %.2f below its minimum %.2f", ant.Symbol, asset.LiquidityScore, ant.MinLiquidityScore)
 		}
 	}
 
@@ -280,10 +281,10 @@ func (c *Catalog) Resolve(symbol string) domain.AssetProfile {
 			Class:          domain.ClassLecapARS,
 			NativeCurrency: domain.ARS,
 			Settlement:     domain.Settle24H,
-			LiquidityScore: 0.9,
+			LiquidityScore: lecapLiquidity,
 			Sensitivities: map[domain.RiskFactor]float64{
 				domain.FactorFXCCL:    0,
-				domain.FactorARSRates: 0.85,
+				domain.FactorARSRates: lecapRatesBeta,
 			},
 			IsAntidote: false,
 			Resolution: domain.ResolvedHeuristic,
@@ -314,10 +315,10 @@ func (c *Catalog) Resolve(symbol string) domain.AssetProfile {
 			Class:          domain.ClassMoneyMarket,
 			NativeCurrency: domain.ARS,
 			Settlement:     domain.SettleCI,
-			LiquidityScore: 0.98,
+			LiquidityScore: moneyMarketLiquidity,
 			Sensitivities: map[domain.RiskFactor]float64{
 				domain.FactorFXCCL:    0,
-				domain.FactorARSRates: 0.1,
+				domain.FactorARSRates: moneyMarketRatesBeta,
 			},
 			IsAntidote: false,
 			Resolution: domain.ResolvedHeuristic,
@@ -331,7 +332,7 @@ func (c *Catalog) Resolve(symbol string) domain.AssetProfile {
 		Class:          domain.ClassUnknown,
 		NativeCurrency: domain.USD,
 		Settlement:     domain.Settle24H,
-		LiquidityScore: 0.5,
+		LiquidityScore: fallbackLiquidity,
 		Sensitivities:  make(map[domain.RiskFactor]float64),
 		IsAntidote:     false,
 		Resolution:     domain.ResolvedFallback,
