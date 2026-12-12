@@ -116,7 +116,9 @@ func lossShares(o outcome, base domain.Currency) []float64 {
 }
 
 // selectScenarios returns the scenarios named by ids, or all of them when ids
-// is empty. An unknown ID is an error.
+// is empty. An unknown ID is an error. It trusts the IDs to be unique, because
+// domain.NewAttackRequest rejects a repeated one; a repeat would give two rows
+// for the same scenario.
 func selectScenarios(all []domain.Scenario, ids []string) ([]domain.Scenario, error) {
 	if len(ids) == 0 {
 		return all, nil
