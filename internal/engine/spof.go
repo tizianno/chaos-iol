@@ -9,11 +9,11 @@ func isCash(h holding) bool {
 	return h.symbol == domain.SymbolCashARS || h.symbol == domain.SymbolCashUSD
 }
 
-// betaEff is the structural exposure of an asset to a factor.
+// BetaEff is the structural exposure of an asset to a factor.
 //
 // An ARS-native asset has an implicit short position in FX_CCL: -(1 - beta_FX).
 // A USD-native asset has none.
-func betaEff(p domain.AssetProfile, f domain.RiskFactor) float64 {
+func BetaEff(p domain.AssetProfile, f domain.RiskFactor) float64 {
 	beta := p.Sensitivities[f]
 	if f != domain.FactorFXCCL {
 		return beta
@@ -61,7 +61,7 @@ func (b book) concentration() domain.SPOF {
 		exposure[i] = make([]float64, len(domain.AllFactors))
 		value := domain.ToFloat(h.valueUSD)
 		for k, f := range domain.AllFactors {
-			e := value * betaEff(h.profile, f)
+			e := value * BetaEff(h.profile, f)
 			if e < 0 {
 				e = -e
 			}
@@ -112,4 +112,25 @@ func largestFactor(exposure []float64) int {
 		}
 	}
 	return idx
+}
+
+// dominantLossFactor returns the factor that costs the book the most in a
+// scenario, or false when no factor costs anything. The optimizer uses it only
+// to rule out hedges that lose through the same factor; it is never shown.
+//
+//	L_f = sum over holdings of E_i_f * delta_f      (E is signed, in USD)
+//	d*  = the factor with the most negative L_f     (a tie goes to the first name)
+func (b book) dominantLossFactor(s domain.Scenario) (domain.RiskFactor, bool) {
+	var worst float64
+	found := domain.RiskFactor("")
+	for _, f := range domain.AllFactors { // name order, so a strict < keeps the first name on a tie
+		var loss float64
+		for _, h := range b.holdings {
+			loss += domain.ToFloat(h.valueUSD) * BetaEff(h.profile, f) * s.Shocks[f]
+		}
+		if loss < worst {
+			worst, found = loss, f
+		}
+	}
+	return found, found != ""
 }
