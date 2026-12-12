@@ -92,3 +92,49 @@ func TestConcentration_OnlyDollarCash(t *testing.T) {
 		t.Errorf("concentration() = dominant %q HHI_factor %v FDI %v; want none, 0, 0", got.DominantFactor, got.HHIFactor, got.FDI)
 	}
 }
+
+func TestDominantLossFactor(t *testing.T) {
+	t.Parallel()
+
+	nvda := map[domain.RiskFactor]float64{domain.FactorUSTech: 1.45, domain.FactorUSBroad: 0.25}
+	b := testBook(
+		line(domain.SymbolCashARS, domain.ARS, "100", "125000", nil),
+		line("NVDA", domain.USD, "1000", "1250000", nvda),
+	)
+	tests := []struct {
+		name   string
+		shocks map[domain.RiskFactor]float64
+		want   domain.RiskFactor
+		wantOK bool
+	}{
+		// Losses: US_TECH 1450 * -0.18 = -261, US_BROAD 250 * -0.09 = -22.5.
+		{"tech crash", map[domain.RiskFactor]float64{domain.FactorUSTech: -0.18, domain.FactorUSBroad: -0.09}, domain.FactorUSTech, true},
+		// Pesos carry an implicit -1 exposure to FX: 100 * -1 * 0.25 = -25.
+		{"peso devaluation hurts through FX", map[domain.RiskFactor]float64{domain.FactorFXCCL: 0.25}, domain.FactorFXCCL, true},
+		// The same FX exposure gains when the peso appreciates, so nothing loses.
+		{"peso appreciation costs nothing", map[domain.RiskFactor]float64{domain.FactorFXCCL: -0.12}, "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, ok := b.dominantLossFactor(scenario(tt.shocks))
+			if got != tt.want || ok != tt.wantOK {
+				t.Errorf("dominantLossFactor(%s) = %q, %v; want %q, %v", tt.name, got, ok, tt.want, tt.wantOK)
+			}
+		})
+	}
+}
+
+// Equal losses must always give the same answer: the first factor by name.
+func TestDominantLossFactor_TieGoesToFirstName(t *testing.T) {
+	t.Parallel()
+
+	b := testBook(
+		line("A", domain.USD, "100", "125000", only(domain.FactorUSTech)),
+		line("B", domain.USD, "100", "125000", only(domain.FactorUSBroad)),
+	)
+	s := scenario(map[domain.RiskFactor]float64{domain.FactorUSTech: -0.1, domain.FactorUSBroad: -0.1})
+	if got, _ := b.dominantLossFactor(s); got != domain.FactorUSBroad {
+		t.Errorf("dominantLossFactor(tie) = %q; want US_BROAD, the first name", got)
+	}
+}
