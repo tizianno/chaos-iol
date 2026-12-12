@@ -123,8 +123,8 @@ func TestWriter_ForceLeavesNoTempFileAndKeepsPrivateMode(t *testing.T) {
 	}
 	defer w.Close()
 	for _, force := range []bool{false, true} {
-		if _, err := w.Write("r.html", []byte("x"), force); err != nil {
-			t.Fatalf("Write(force=%v) error = %v; want nil", force, err)
+		if _, writeErr := w.Write("r.html", []byte("x"), force); writeErr != nil {
+			t.Fatalf("Write(force=%v) error = %v; want nil", force, writeErr)
 		}
 	}
 	entries, err := os.ReadDir(dir)

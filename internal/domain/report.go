@@ -23,6 +23,12 @@ type PositionResult struct {
 }
 
 // SPOF is the single-point-of-failure diagnosis.
+//
+// CollapsingSymbols lists the tickers whose largest exposure is the dominant
+// factor. It is filled whenever there is a dominant factor, so a healthy
+// portfolio has it too. A report or a tool shows it only when
+// FalseDiversification is true; otherwise it would tell a healthy portfolio
+// that its tickers depend on the same factor.
 type SPOF struct {
 	DominantFactor       RiskFactor `json:"dominant_factor"`
 	HHITicker            float64    `json:"hhi_ticker"`
