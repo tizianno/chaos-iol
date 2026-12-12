@@ -102,3 +102,8 @@ Códigos de salida: `0` éxito, `1` error de ejecución, `2` uso o entrada invá
 - **El tamaño del hedge puede ser grande.** Un libro concentrado en US tech cubierto con un activo de beta bajo necesita mucho capital para llegar al target: sobre una cartera de ~USD 15.500 con 62 % tech, las propuestas de `CASH_INJECTION` van de unos USD 12.500 a 42.000. No es un error de cálculo, es la aritmética de cubrir un libro concentrado con dinero nuevo; `ZERO_CASH_SWAP` acota el tamaño a la posición que financia.
 - **Solo USD** como moneda base. Los pesos se muestran junto a los dólares.
 - **Render, plan gratis:** el servicio se duerme tras 15 minutos sin uso y la primera llamada tarda cerca de un minuto. Abrí `/healthz` antes de una demo.
+
+## Extensiones futuras
+
+- **Cobertura de todos los activos de IOL.** Hoy el catálogo tiene 35 instrumentos y el resto se estima por el nombre (`heuristic`) o queda como desconocido. La extensión es cargar el perfil de riesgo de todos los tickers que opera IOL (acciones, CEDEARs, bonos, LECAPs y fondos), para que ningún activo quede sin medir.
+- **Reporte en varios idiomas.** El reporte HTML está en inglés. La extensión es generarlo en el idioma del usuario (por ejemplo español, inglés y portugués), incluyendo los nombres de los escenarios, las advertencias y las propuestas.
