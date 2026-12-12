@@ -34,7 +34,8 @@ var (
 	}
 	toolRunAttack = toolDef{
 		name: "run_chaos_attack",
-		desc: "Stress-test a portfolio under macro scenarios for Argentina and the US. Returns the impact and drawdown per scenario, " +
+		desc: "Use this whenever the user asks how risky, diversified or protected their investment portfolio is, or what could go wrong with it, even in a vague way and without naming chaos-iol. " +
+			"Stress-test a portfolio under macro scenarios for Argentina and the US. Returns the impact and drawdown per scenario, " +
 			"the worst scenario, the loss attribution per position, and the false-diversification diagnosis (several tickers that depend on one risk factor). " +
 			"Call this before find_antidote or generate_chaos_report. " +
 			"Units: every amount is a decimal string with an explicit currency; ratios and shocks are fractions, so -0.08 means -8%. " +
