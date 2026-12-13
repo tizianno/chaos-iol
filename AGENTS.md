@@ -130,4 +130,5 @@ For a change that touches money math or the hedge logic, also check: FX is appli
 
 * The default branch is `master` and it stays green. Work on a branch and open a pull request. Keep PRs small, one feature or one fix each.
 * Run the gate before asking for review.
+* Planned work lives in `docs/roadmap.md`. The PR that resolves an item marks its checkbox `[x]` and links itself on that item's PR line (see the rules at the top of the roadmap).
 * Never put balances, held tickers, tokens, or account identifiers in the repo, an issue, or a chat.
