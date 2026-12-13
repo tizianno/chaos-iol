@@ -74,7 +74,7 @@ In **claude.ai** (*Customize → Connectors → Add custom connector*):
 2. **Authentication:** *No sign-in*, and add the header `Authorization: Bearer <CHAOS_HTTP_TOKEN>`.
 3. In a new chat, enable the connector from the **+** button and run the prompt above.
 
-For public environments without per-user secrets, authenticating with OAuth 2.1 or deploying behind a reverse proxy with *rate limiting* is recommended. The server exposes `GET /healthz` for *health checks*.
+Authentication is a single static bearer token shared by everyone who uses the server, so treat it as a secret and rotate it if it leaks. For a public deployment, consider putting a reverse proxy with *rate limiting* in front of it. Per-user authentication with OAuth 2.1 is on the [roadmap](docs/roadmap.md). The server exposes `GET /healthz` for *health checks*.
 
 ---
 
