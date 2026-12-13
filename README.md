@@ -1,64 +1,64 @@
 # chaos-iol
 
-Motor determinístico de *stress testing* financiero y generación de coberturas mínimas en Go, pensado para correr como CLI o servidor MCP junto al MCP oficial de InvertirOnline (IOL).
+A deterministic financial *stress testing* engine and minimal-hedge generator in Go, designed to run as a CLI or an MCP server next to InvertirOnline's (IOL) official MCP server.
 
-> **Aviso:** no es asesoramiento financiero. Las betas, shocks y puntajes de liquidez son supuestos calibrados, no predicciones. No se modelan comisiones, impuestos ni spreads.
+> **Disclaimer:** this is not financial advice. Betas, shocks, and liquidity scores are calibrated assumptions, not predictions. Fees, taxes, and bid-ask spreads are not modeled.
 
-## Qué hace
+## What it does
 
-* **Stress test macro:** evalúa una cartera frente a 6 escenarios calibrados de Argentina y EE. UU. (salto del CCL, *carry trap*, caída tech, riesgo país, estanflación global y caída de petróleo/commodities).
-* **Detección de falsa diversificación:** calcula concentración por ticker (`HHI_ticker`), por factor de riesgo (`HHI_factor`) e índice de falsa diversificación (`FDI`).
-* **Antídoto mínimo con Side-Effect Guard:** propone el trade más chico (`CASH_INJECTION` o `ZERO_CASH_SWAP`) que mejora el peor escenario sin degradar el resto por debajo del piso de seguridad.
-* **Cero ejecución de órdenes:** toda la matemática corre en Go determinístico (el LLM nunca calcula) y `chaos-iol` no tiene credenciales ni herramientas para operar. Cualquier orden se confirma con el usuario y se ejecuta desde el MCP oficial de IOL.
+* **Macro stress test:** evaluates a portfolio against 6 calibrated Argentina and US scenarios (CCL jump, carry trap, tech sell-off, country risk, global stagflation, and an oil/commodities slump).
+* **False diversification detection:** computes concentration by ticker (`HHI_ticker`), by risk factor (`HHI_factor`), and a false diversification index (`FDI`).
+* **Minimal antidote with a Side-Effect Guard:** proposes the smallest trade (`CASH_INJECTION` or `ZERO_CASH_SWAP`) that improves the worst scenario without pushing the rest below the safety floor.
+* **Zero order execution:** all the math runs in deterministic Go (the LLM never calculates), and `chaos-iol` has no credentials or tools to trade. Any order is confirmed with the user and executed from IOL's official MCP.
 
 ---
 
-## Inicio rápido
+## Quick start
 
-Requiere **Go 1.25+**.
+Requires **Go 1.25+**.
 
 ```bash
-git clone [https://github.com/tizianno/chaos-iol.git](https://github.com/tizianno/chaos-iol.git)
+git clone https://github.com/tizianno/chaos-iol.git
 cd chaos-iol
-make build   # genera bin/chaos-iol
-make test    # corre go test -race ./...
+make build   # builds bin/chaos-iol
+make test    # runs go test -race ./...
 ```
 
-### 1. Probarlo en la terminal (sin IA ni cuenta de IOL)
+### 1. Try it in the terminal (no AI, no IOL account)
 
-Corre un diagnóstico completo sobre el portafolio sintético `tech-heavy` (6 CEDEARs tecnológicos + US$ 500 en efectivo):
+Runs a full diagnosis on the synthetic `tech-heavy` portfolio (6 tech CEDEARs + US$ 500 in cash):
 
 ```bash
 ./bin/chaos-iol attack --fixture tech-heavy
 ./bin/chaos-iol scenarios
 ```
 
-### 2. Correrlo como MCP local (`stdio`) — recomendado para carteras reales
+### 2. Run it as a local MCP server (`stdio`): recommended for real portfolios
 
-El binario corre localmente, sin exponer puertos ni enviar datos por red. Registrá `bin/chaos-iol` en tu cliente MCP (Claude Desktop, Kiro, OpenCode, etc.):
+The binary runs locally, without exposing ports or sending data over the network. Register `bin/chaos-iol` in your MCP client (Claude Desktop, Kiro, OpenCode, etc.):
 
 ```json
 {
   "mcpServers": {
     "chaos-iol": {
-      "command": "/ruta/absoluta/a/chaos-iol/bin/chaos-iol",
+      "command": "/absolute/path/to/chaos-iol/bin/chaos-iol",
       "args": ["serve"]
     }
   }
 }
 ```
 
-Luego, en un chat nuevo:
+Then, in a new chat:
 
-* **Sin cuenta de IOL:** pegá el contenido de [`examples/tech-heavy.json`](examples/tech-heavy.json) y pedile al asistente:
-  > *"Usá chaos-iol para analizar qué tan diversificado está este portafolio y qué debería hacer para cubrirme."*
-* **Con cuenta real de IOL:** conectá además el MCP oficial de IOL (`https://mcp.invertironline.com`, en modo *Solo lectura* o *Confirmar operaciones*) y pedí lo mismo sin pegar ningún JSON; el asistente leerá tu cartera directamente desde IOL.
+* **Without an IOL account:** paste the contents of [`examples/tech-heavy.json`](examples/tech-heavy.json) and ask the assistant:
+  > *"Use chaos-iol to analyze how diversified this portfolio is and what I should do to hedge."*
+* **With a real IOL account:** also connect IOL's official MCP (`https://mcp.invertironline.com`, in *Read-only* or *Confirm orders* mode) and ask the same thing without pasting any JSON; the assistant will read your portfolio directly from IOL.
 
-El reporte HTML se guarda en `/tmp/chaos-iol/` (configurable con `--report-dir`) y se abre directo en el navegador.
+The HTML report is saved in `/tmp/chaos-iol/` (configurable with `--report-dir`) and opens directly in the browser.
 
-### 3. Desplegarlo remoto por HTTP (Docker / claude.ai)
+### 3. Deploy it remotely over HTTP (Docker / claude.ai)
 
-`claude.ai` requiere una URL pública con HTTPS (Streamable HTTP). Generá tu propio token de al menos 32 caracteres y levantá el contenedor:
+`claude.ai` requires a public HTTPS URL (Streamable HTTP). Generate your own token of at least 32 characters and start the container:
 
 ```bash
 export CHAOS_HTTP_TOKEN=$(openssl rand -hex 32)
@@ -69,36 +69,36 @@ docker run --rm -p 8080:8080 \
   chaos-iol
 ```
 
-En **claude.ai** (*Customize → Connectors → Add custom connector*):
-1. **URL:** `https://<tu-dominio>/mcp`
-2. **Authentication:** *No sign-in* y agregá el header `Authorization: Bearer <CHAOS_HTTP_TOKEN>`.
-3. En un chat nuevo, activá el conector desde el botón **+** y corré el prompt de arriba.
+In **claude.ai** (*Customize → Connectors → Add custom connector*):
+1. **URL:** `https://<your-domain>/mcp`
+2. **Authentication:** *No sign-in*, and add the header `Authorization: Bearer <CHAOS_HTTP_TOKEN>`.
+3. In a new chat, enable the connector from the **+** button and run the prompt above.
 
-Para entornos públicos sin secretos por usuario, se recomienda autenticar con OAuth 2.1 o desplegar detrás de un reverse proxy con *rate limiting*. El servidor expone `GET /healthz` para *health checks*.
-
----
-
-## Resultado esperado (`examples/tech-heavy.json`)
-
-| Herramienta | Resultado |
-| :--- | :--- |
-| `run_chaos_attack` | Peor escenario: caída tech EE. UU., **−22,65 % (−US$ 2.265,03)**. Alerta `FALSE_DIVERSIFICATION_DETECTED` |
-| `find_antidote` (`CASH_INJECTION`) | #1: comprar **GLD** por US$ 14.292,98 → lleva el peor escenario a **−8,00 %** (siguen `XLE` y `KO`) |
-| `find_antidote` (`ZERO_CASH_SWAP`) | #1: vender **5 NVDA** (US$ 200 c/u) y comprar **GLD** → parcial, mejora a **−19,59 %** |
-| `generate_chaos_report` | Reporte HTML/SVG autocontenido (sin JavaScript) |
+For public environments without per-user secrets, authenticating with OAuth 2.1 or deploying behind a reverse proxy with *rate limiting* is recommended. The server exposes `GET /healthz` for *health checks*.
 
 ---
 
-## Referencia MCP y entrada
+## Expected result (`examples/tech-heavy.json`)
 
-| Herramienta | Propósito |
+| Tool | Result |
 | :--- | :--- |
-| `list_chaos_scenarios` | Lista los 6 escenarios macro y sus shocks |
-| `run_chaos_attack` | Ejecuta el stress test, atribución de pérdidas y diagnóstico SPOF/FDI |
-| `find_antidote` | Calcula hasta 3 propuestas de cobertura (`CASH_INJECTION` / `ZERO_CASH_SWAP`) filtradas por el Guard |
-| `generate_chaos_report` | Recalcula todo en Go y genera el reporte HTML/SVG |
+| `run_chaos_attack` | Worst scenario: US tech sell-off, **−22.65% (−US$ 2,265.03)**. `FALSE_DIVERSIFICATION_DETECTED` alert |
+| `find_antidote` (`CASH_INJECTION`) | #1: buy **GLD** for US$ 14,292.98 → brings the worst scenario to **−8.00%** (`XLE` and `KO` follow) |
+| `find_antidote` (`ZERO_CASH_SWAP`) | #1: sell **5 NVDA** (US$ 200 each) and buy **GLD** → partial, improves to **−19.59%** |
+| `generate_chaos_report` | Self-contained HTML/SVG report (no JavaScript) |
 
-Formato mínimo de cartera:
+---
+
+## MCP reference and input
+
+| Tool | Purpose |
+| :--- | :--- |
+| `list_chaos_scenarios` | Lists the 6 macro scenarios and their shocks |
+| `run_chaos_attack` | Runs the stress test, loss attribution, and the SPOF/FDI diagnosis |
+| `find_antidote` | Computes up to 3 hedge proposals (`CASH_INJECTION` / `ZERO_CASH_SWAP`) filtered by the Guard |
+| `generate_chaos_report` | Recomputes everything in Go and generates the HTML/SVG report |
+
+Minimal portfolio format:
 
 ```json
 {
@@ -111,42 +111,42 @@ Formato mínimo de cartera:
 }
 ```
 
-* Montos, cantidades, precios y `fx_rate_ccl` van como **strings decimales** (`shopspring/decimal`).
-* Ratios, betas y shocks son **fracciones** (`-0.08` equivale a −8 %).
-* En `quotes`, `price` es siempre el precio **por unidad** (en bonos/LECAPs cotizados cada 100 nominales, dividir por 100 antes de pasarlo).
+* Amounts, quantities, prices, and `fx_rate_ccl` are **decimal strings** (`shopspring/decimal`).
+* Ratios, betas, and shocks are **fractions** (`-0.08` means −8%).
+* In `quotes`, `price` is always the **per-unit** price (for bonds/LECAPs quoted per 100 nominal, divide by 100 before passing it).
 
 ---
 
-## Configuración
+## Configuration
 
-Los flags de línea de comandos tienen prioridad sobre las variables de entorno.
+Command-line flags take precedence over environment variables.
 
-| Flag | Variable de entorno | Por defecto | Descripción |
+| Flag | Environment variable | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `--timeout` | `CHAOS_TIMEOUT` | `5s` | Límite de tiempo por corrida |
-| `--workers` | — | núcleos CPU | Workers paralelos por escenario |
-| `--report-dir` | `CHAOS_REPORT_DIR` | `<tmp>/chaos-iol` | Directorio confinado (`os.Root`) para reportes HTML |
-| `--log-level` | `CHAOS_LOG_LEVEL` | `info` | `debug`, `info`, `warn` o `error` (siempre en `stderr`) |
-| `--http` | `PORT` | vacío (`stdio`) | Dirección HTTP (`:8080`, `127.0.0.1:8080`) |
-| — | `CHAOS_HTTP_TOKEN` | — | Bearer token (≥ 32 caracteres). Obligatorio con `--http` |
-| `--http-no-auth` | — | `false` | Desactiva el token en HTTP (solo pruebas locales) |
+| `--timeout` | `CHAOS_TIMEOUT` | `5s` | Time limit per run |
+| `--workers` | — | CPU cores | Parallel workers per scenario |
+| `--report-dir` | `CHAOS_REPORT_DIR` | `<tmp>/chaos-iol` | Confined directory (`os.Root`) for HTML reports |
+| `--log-level` | `CHAOS_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, or `error` (always on `stderr`) |
+| `--http` | `PORT` | empty (`stdio`) | HTTP address (`:8080`, `127.0.0.1:8080`) |
+| — | `CHAOS_HTTP_TOKEN` | — | Bearer token (≥ 32 characters). Required with `--http` |
+| `--http-no-auth` | — | `false` | Disables the token over HTTP (local testing only) |
 
-**Códigos de salida:** `0` éxito · `1` error de ejecución · `2` uso o entrada inválida.
-
----
-
-## Garantías de seguridad
-
-* **Sin credenciales ni ejecución:** `chaos-iol` solo lee payloads de entrada y propone operaciones; nunca toca cuentas de IOL.
-* **Sin red saliente:** el binario corre completamente offline y no realiza llamadas externas.
-* **Privacidad en logs:** el logger estructurado escribe en `stderr` y nunca registra tickers, cantidades ni saldos.
-* **Fail-closed:** ante campos desconocidos, decimales fuera de rango o sin cobertura viable, falla con errores tipados sin inventar resultados.
+**Exit codes:** `0` success · `1` runtime error · `2` usage or invalid input.
 
 ---
 
-## Límites conocidos y próximos pasos
+## Security guarantees
 
-* **Catálogo curado (35 instrumentos):** activos fuera del catálogo pasan por heurísticas (LECAPs, sufijos `D`/`C`, FCI) o caen en `UNKNOWN` con advertencia (si superan el 20 % invertido, el aviso sube al inicio). Las opciones no están modeladas por su comportamiento no lineal. Algunas especies dólar con ticker distinto al subyacente (como `GOGLD` vs. `GOOGL`) requieren sumarse manualmente al catálogo.
-* **Una operación por propuesta y tope de swap:** cada recomendación usa un solo activo origen (máximo 50 % de una posición en `ZERO_CASH_SWAP`); sin cotizaciones devuelve `quantity_requires_quote: true`. En carteras muy concentradas en tech, cubrir hasta −8 % con `CASH_INJECTION` puede exigir capital alto (usar `ZERO_CASH_SWAP` acota el monto).
-* **Moneda base USD:** los totales se reportan en USD y ARS, pero el ranking y el objetivo `tau` se evalúan en USD.
-* **Roadmap:** autenticación OAuth 2.1 para despliegue remoto multiusuario, cobertura completa del panel de IOL y reportes HTML multilenguaje (ES/EN/PT). El detalle está en [`docs/roadmap.md`](docs/roadmap.md).
+* **No credentials, no execution:** `chaos-iol` only reads input payloads and proposes trades; it never touches IOL accounts.
+* **No outbound network:** the binary runs fully offline and makes no external calls.
+* **Log privacy:** the structured logger writes to `stderr` and never records tickers, quantities, or balances.
+* **Fail-closed:** on unknown fields, out-of-range decimals, or no viable hedge, it fails with typed errors and never invents results.
+
+---
+
+## Known limits and next steps
+
+* **Curated catalog (35 instruments):** assets outside the catalog go through heuristics (LECAPs, `D`/`C` suffixes, FCI) or fall to `UNKNOWN` with a warning (if they exceed 20% of the invested value, the notice moves to the top). Options are not modeled because of their non-linear behavior. Some dollar species whose ticker differs from the underlying (such as `GOGLD` vs. `GOOGL`) have to be added to the catalog manually.
+* **One trade per proposal and a swap cap:** each recommendation uses a single source asset (at most 50% of a position in `ZERO_CASH_SWAP`); without quotes it returns `quantity_requires_quote: true`. In portfolios heavily concentrated in tech, hedging to −8% with `CASH_INJECTION` can require a lot of capital (using `ZERO_CASH_SWAP` bounds the amount).
+* **USD base currency:** totals are reported in USD and ARS, but the ranking and the `tau` target are evaluated in USD.
+* **Roadmap:** OAuth 2.1 authentication for multi-user remote deployment, full coverage of the IOL panel, and multilingual HTML reports (ES/EN/PT). The detail is in [`docs/roadmap.md`](docs/roadmap.md).
