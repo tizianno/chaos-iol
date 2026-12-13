@@ -365,7 +365,7 @@ func newMCPServer(cfg config, logger *slog.Logger, httpDelivery bool) (*mcpserve
 	}, version, logger), nil
 }
 
-// reportSink adapts Dev 2's report package to the interface mcpserver owns.
+// reportSink adapts the report package to the interface mcpserver owns.
 type reportSink struct {
 	writer *report.Writer
 }
