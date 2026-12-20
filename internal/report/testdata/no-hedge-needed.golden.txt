@@ -1,0 +1,60 @@
+================================================================================
+ CHAOS-IOL: PORTFOLIO FINANCIAL STRESS TEST REPORT
+================================================================================
+FX CCL Rate: 1825.85 ARS/USD | Base Currency: USD | Schema: v1
+Worst Scenario: [WARN] CCL jump (+25%) (fx_jump_25)
+  Drawdown: -5.89% | Impact: -$1,095.38
+
+--------------------------------------------------------------------------------
+ CONCENTRATION & FALSE DIVERSIFICATION DIAGNOSIS
+--------------------------------------------------------------------------------
+Dominant Risk Factor: FX_CCL
+Ticker HHI:           0.5500
+Factor HHI:           0.6400
+FDI Ratio:            0.0900
+[OK] No false diversification detected.
+
+--------------------------------------------------------------------------------
+ MACRO SCENARIOS STRESS TEST (Worst to Best)
+--------------------------------------------------------------------------------
+LEVEL      SCENARIO                               DRAWDOWN         IMPACT USD
+-----      --------                               --------         ----------
+[WARN]     CCL jump (+25%)                          -5.89%         -$1,095.38
+[OK]       US tech sell-off (-18%)                  -0.82%           -$151.81
+[OK]       FX compression with positive ...         +4.02%            $746.85
+
+--------------------------------------------------------------------------------
+ HEDGE PROPOSALS (ANTIDOTE)
+--------------------------------------------------------------------------------
+Status: NO_HEDGE_NEEDED
+Note:   the worst situation we tested already stays within your loss target.
+        Warning: 23% of the invested value (cash excluded) is in assets that are
+        not in the catalog
+
+--------------------------------------------------------------------------------
+ PORTFOLIO POSITIONS & LOSS ATTRIBUTION
+--------------------------------------------------------------------------------
+SYMBOL       RESOLUTION          VALUE USD   LOSS SHARE
+------       ----------          ---------   ----------
+CASH_ARS     catalog               5476.90      100.00%
+CASH_USD     catalog              10000.00        0.00%
+IBITD        fallback               991.20        0.00%
+XLED         heuristic              471.45        0.00%
+
+--------------------------------------------------------------------------------
+ WARNINGS & ASSUMPTIONS
+--------------------------------------------------------------------------------
+  [WARN] 23% of the invested value (cash excluded) is in assets that are not in
+         the catalog, so their risk is not measured and the worst scenario may
+         understate the real risk
+  [WARN] IBITD is not in the catalog and no naming rule matched: it is treated
+         as having no exposure to any risk factor, so its risk is not measured
+  [WARN] XLED is not in the catalog: its profile comes from a naming rule and is
+         only an approximation
+  - Betas and shocks are calibrated assumptions, not predictions. This is a
+    stress test, not investment advice.
+
+--------------------------------------------------------------------------------
+ NOTICE: Stress test based on macro assumptions, not investment advice.
+ Betas and shocks are reference calibrations, not predictions of future returns.
+================================================================================

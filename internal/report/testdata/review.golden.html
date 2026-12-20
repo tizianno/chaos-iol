@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your portfolio stress test</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f7f8fa;
+    --border: #e5e7eb;
+    --text: #1f2328;
+    --muted: #57606a;
+    --critical: #cf222e;
+    --critical-bg: #ffebe9;
+    --warn: #9a6700;
+    --warn-bg: #fff8c5;
+    --ok: #1a7f37;
+    --ok-bg: #dafbe1;
+    --accent: #0969da;
+    --accent-bg: #ddf4ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 24px 16px;
+  }
+  .container { max-width: 800px; margin: 0 auto; }
+  header { margin-bottom: 24px; border-bottom: 2px solid var(--border); padding-bottom: 16px; }
+  h1 { font-size: 22px; font-weight: 700; color: var(--text); }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px; }
+  .kpi-label { font-size: 12px; color: var(--muted); }
+  .kpi-value { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .badge-critical { background: var(--critical-bg); color: var(--critical); border: 1px solid var(--critical); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); }
+  .badge-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); }
+  
+  .alert-box {
+    border-left: 4px solid var(--critical);
+    background: var(--critical-bg);
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    margin-top: 12px;
+  }
+  .alert-title { font-weight: 700; color: var(--critical); font-size: 14px; }
+  .alert-desc { font-size: 13px; margin-top: 4px; color: var(--text); }
+  
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--surface); color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; }
+  
+  .chart-wrapper { margin: 16px 0; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px; overflow-x: auto; }
+  svg { max-width: 100%; height: auto; }
+  h2.card-title, h3.proposal-title { margin: 0 0 12px 0; }
+  h3.proposal-title { font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: 13px; margin-top: 6px; }
+  .facts dt { color: var(--muted); }
+  .warn-box { border-left: 4px solid var(--warn); background: var(--warn-bg); padding: 8px 12px; margin-top: 8px; font-size: 13px; border-radius: 0 6px 6px 0; }
+  .delta-good { color: var(--ok); font-weight: 600; }
+  .delta-bad { color: var(--critical); font-weight: 600; }
+  .disclaimer { font-size: 12px; color: var(--muted); margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--border); }
+  ul { padding-left: 20px; font-size: 13px; }
+  li { margin-bottom: 4px; }
+  .intro { font-size: 14px; margin-bottom: 16px; }
+  .note { font-size: 12px; color: var(--muted); margin: 6px 0; }
+  details.tech { margin-bottom: 20px; font-size: 13px; color: var(--muted); }
+  details.tech summary { cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Your portfolio stress test</h1>
+    <div class="meta">Amounts in USD. Dollars and pesos are converted at 1 USD = 1762.00 ARS (the CCL dollar).</div>
+  </header>
+  <main>
+  <p class="intro">We imagine difficult situations, such as a sharp fall in US technology stocks or a jump in the dollar, and estimate how much your portfolio would lose in each one. These are what-if exercises, not predictions. Nothing has been bought or sold.</p>
+  
+  <div class="grid-2">
+    <div class="kpi">
+      <div class="kpi-label">THE WORST CASE WE TESTED</div>
+      <div class="kpi-value" style="color: #cf222e;">-22.65%</div>
+      <div style="font-size: 13px; font-weight: 600; margin-top: 4px;">US tech sell-off (-18%)</div>
+      <div style="font-size: 13px; margin-top: 4px;">Your portfolio would lose about 22.65% of its value, roughly $2,265.03.</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">ARE YOUR INVESTMENTS REALLY SPREAD OUT?</div>
+      
+      <div class="kpi-value" style="color: var(--ok);">No red flag</div>
+      <div style="font-size: 13px; margin-top: 4px;">Your holdings do not all depend on one thing. This is not a guarantee.</div>
+      
+    </div>
+  </div>
+  <details class="tech">
+    <summary>Technical details</summary>
+    <dl class="facts">
+      <dt>Most exposed to</dt><dd>US technology stocks</dd>
+      <dt>Concentration by asset (HHI)</dt><dd>0.1700 (1 means everything is in one asset)</dd>
+      <dt>Concentration by factor (HHI)</dt><dd>0.7100 (1 means everything depends on one factor)</dd>
+      <dt>False diversification index</dt><dd>0.54 (the gap between the two; higher is worse)</dd>
+    </dl>
+  </details>
+
+  
+  
+
+  
+  <div class="card">
+    <h2 class="card-title">What happens in each situation</h2>
+    <p class="note">Each bar is how much your portfolio would gain or lose. The longer the bar, the bigger the loss.</p>
+    
+    
+    <div class="chart-wrapper">
+      <svg width="720" height="168" viewBox="0 0 720 168" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Macro scenario drawdowns, current and with the proposed hedge">
+        <title>Macro Scenario Drawdowns</title>
+        <desc>Horizontal bar chart of the portfolio drawdown in each macro stress scenario, now and with the proposed hedge. Bar length is proportional to the drawdown, and the longest bar is the worst one. The table below has the same numbers.</desc>
+        <line x1="330" y1="20" x2="330" y2="168" stroke="#57606a" stroke-width="1" stroke-dasharray="4" />
+        <text x="330" y="14" font-size="11" fill="#57606a" text-anchor="middle">0% baseline</text>
+        
+        <text x="10" y="42" font-size="12" font-weight="600" fill="#1f2328">US tech sell-off (-18%)</text>
+        <rect x="30" y="50" width="300" height="12" rx="2" fill="#cf222e" />
+        <text x="338" y="60" font-size="11" fill="#1f2328">Now -22.65%</text>
+        
+        <rect x="46" y="66" width="284" height="12" rx="2" fill="#0969da" />
+        <text x="338" y="76" font-size="11" fill="#1f2328" font-weight="600">With proposal #1 (GLD) -21.50%</text>
+        
+        
+        <text x="10" y="106" font-size="12" font-weight="600" fill="#1f2328">CCL jump (&#43;25%)</text>
+        <rect x="330" y="114" width="0" height="12" rx="2" fill="#1a7f37" />
+        <text x="338" y="124" font-size="11" fill="#1f2328">Now &#43;0.00%</text>
+        
+        <rect x="327" y="130" width="3" height="12" rx="2" fill="#0969da" />
+        <text x="338" y="140" font-size="11" fill="#1f2328" font-weight="600">With proposal #1 (GLD) -0.30%</text>
+        
+        
+      </svg>
+    </div>
+
+    
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Level</th>
+          <th scope="col">Situation</th>
+          <th scope="col" class="num">Change in your portfolio</th>
+          <th scope="col" class="num">In dollars</th>
+          <th scope="col" class="num">In pesos</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><span class="badge badge-critical">CRITICAL</span></td>
+          <td><strong>US tech sell-off (-18%)</strong></td>
+          <td class="num">-22.65%</td>
+          <td class="num">-$2,265.03</td>
+          <td class="num">-ARS 3,990,982.86</td>
+        </tr>
+        
+        <tr>
+          <td><span class="badge badge-ok">OK</span></td>
+          <td><strong>CCL jump (&#43;25%)</strong></td>
+          <td class="num">&#43;0.00%</td>
+          <td class="num">$0.00</td>
+          <td class="num">ARS 4,405,000.00</td>
+        </tr>
+        
+      </tbody>
+    </table>
+    <p class="note">CRITICAL: you would lose 15% or more. WARN: you would lose between 5% and 15%. OK: you would lose less than 5%, or gain.</p>
+  </div>
+
+  
+  
+  <div class="card">
+    <h2 class="card-title">What you could do about it</h2>
+    <p class="note">These are ideas to think about, not orders. Nothing has been bought or sold, and any order needs your explicit confirmation.</p>
+    <div style="font-size: 13px; margin-bottom: 12px;">Result: <span class="badge badge-ok">We found options</span></div>
+    
+
+    
+    <div style="background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
+      <h3 class="proposal-title">Proposal #1: Buy GLD with your idle cash</h3>
+      <dl class="facts">
+        <dt>Amount</dt><dd>$500.00 (ARS 881,000.00)</dd>
+        
+        
+        <dt>Units to buy</dt><dd>needs a quote (only the amount is known)</dd>
+        
+        
+        <dt>Protects you from</dt><dd>US tech sell-off (-18%)</dd>
+      </dl>
+      
+      <div class="warn-box"><strong>PARTIAL.</strong> This option does not bring the loss down to the target. In US tech sell-off (-18%), the change would be -21.50%.</div>
+      
+      
+      <div style="font-size: 12px; color: var(--warn); margin-top: 6px;">
+        <strong>Be aware, this makes these situations worse:</strong>
+        <ul><li>CCL jump (&#43;25%): the change in your portfolio goes from &#43;0.00% to -0.30%</li></ul>
+      </div>
+      
+      
+      <table style="margin-top: 8px;">
+        <thead>
+          <tr>
+            <th scope="col">Situation</th>
+            <th scope="col" class="num">Now</th>
+            <th scope="col" class="num">With this proposal</th>
+            <th scope="col" class="num">Change</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <td>US tech sell-off (-18%)</td>
+            <td class="num">-22.65%</td>
+            <td class="num">-21.50%</td>
+            <td class="num delta-good">&#43;1.15%</td>
+          </tr>
+          
+          <tr>
+            <td>CCL jump (&#43;25%)</td>
+            <td class="num">&#43;0.00%</td>
+            <td class="num">-0.30%</td>
+            <td class="num delta-bad">-0.30%</td>
+          </tr>
+          
+        </tbody>
+      </table>
+      
+    </div>
+    
+    <div style="background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
+      <h3 class="proposal-title">Proposal #2: Buy XLP by selling NVDA</h3>
+      <dl class="facts">
+        <dt>Amount</dt><dd>$1,200.50 (ARS 2,115,000.00)</dd>
+        
+        <dt>Sell</dt><dd>5 units of NVDA at $200.00 per unit</dd>
+        <dt>Units to buy</dt><dd>12 units</dd>
+        <dt>Price used</dt><dd>$99.50 per unit</dd>
+        <dt>Left as cash</dt><dd>$6.50</dd>
+        <dt>Protects you from</dt><dd>US tech sell-off (-18%)</dd>
+      </dl>
+      
+      
+      
+    </div>
+    
+  </div>
+  
+
+  
+  
+  <div class="card">
+    <h2 class="card-title">What you hold</h2>
+    <p class="note">"Share of the loss" is how much of the worst-case loss comes from each holding. An asset marked as unknown is not in our catalog, so we cannot measure its risk.</p>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Asset</th>
+          <th scope="col">How well we know it</th>
+          <th scope="col" class="num">Value in dollars</th>
+          <th scope="col" class="num">Value in pesos</th>
+          <th scope="col" class="num">Share of the loss</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><strong>MYTECH</strong></td>
+          <td><span class="badge badge-warn">Unknown: risk not measured</span></td>
+          <td class="num">$1,500.00</td>
+          <td class="num">ARS 2,643,000.00</td>
+          <td class="num">0.00%</td>
+        </tr>
+        
+        <tr>
+          <td><strong>NVDA</strong></td>
+          <td><span class="badge badge-ok">In our catalog</span></td>
+          <td class="num">$2,000.00</td>
+          <td class="num">ARS 3,524,000.00</td>
+          <td class="num">100.00%</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  
+  <div class="card">
+    <h2 class="card-title">Things to keep in mind</h2>
+    
+    <div style="margin-bottom: 12px;">
+      <strong style="font-size: 13px; color: var(--warn);">Warnings:</strong>
+      <ul>
+        
+        <li style="color: var(--warn);">MYTECH is not in the catalog and no naming rule matched: it is treated as having no exposure to any risk factor, so its risk is not measured by this stress test at all</li>
+        
+      </ul>
+    </div>
+    
+    
+    <div>
+      <strong style="font-size: 13px; color: var(--muted);">How we calculate:</strong>
+      <ul>
+        
+        <li>Betas and shocks are calibrated assumptions, not predictions. This is a stress test, not investment advice.</li>
+        
+      </ul>
+    </div>
+    
+  </div>
+  
+
+  </main>
+  
+  <footer class="disclaimer">
+    <strong>Please read:</strong>
+    this is a what-if simulation built on assumptions. It is not a prediction and it is not investment advice.
+    Nothing has been bought or sold, and no proposal guarantees a result.
+  </footer>
+</div>
+</body>
+</html>
