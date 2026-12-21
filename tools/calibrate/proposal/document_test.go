@@ -21,12 +21,12 @@ func sampleEntries() []Entry {
 func TestDocumentIsSortedStableAndStrict(t *testing.T) {
 	t.Parallel()
 	asOf := time.Date(2026, 12, 12, 23, 30, 0, 0, time.FixedZone("x", -3*3600))
-	doc := NewDocument(asOf, []string{"a1", "a2"}, sampleEntries())
+	doc := NewDocument(asOf, []string{"a1", "a2"}, sampleEntries(), nil)
 	a, err := doc.Marshal()
 	if err != nil {
 		t.Fatalf("Marshal: %v", err)
 	}
-	b, err := NewDocument(asOf, []string{"a1", "a2"}, sampleEntries()).Marshal()
+	b, err := NewDocument(asOf, []string{"a1", "a2"}, sampleEntries(), nil).Marshal()
 	if err != nil {
 		t.Fatalf("Marshal: %v", err)
 	}
@@ -74,7 +74,7 @@ func TestDocumentIsSortedStableAndStrict(t *testing.T) {
 func TestDocumentCopiesAssumptions(t *testing.T) {
 	t.Parallel()
 	assumptions := []string{"one"}
-	doc := NewDocument(time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC), assumptions, nil)
+	doc := NewDocument(time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC), assumptions, nil, nil)
 	assumptions[0] = "changed"
 	if doc.Assumptions[0] != "one" {
 		t.Errorf("Assumptions[0] = %q; want one", doc.Assumptions[0])

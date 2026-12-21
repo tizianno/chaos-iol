@@ -21,6 +21,8 @@ type Document struct {
 	AsOf        string     `json:"as_of"`
 	Assumptions []string   `json:"assumptions"`
 	Assets      []AssetDoc `json:"assets"`
+	// Impact is the stress test of the sample portfolios under both sets of betas.
+	Impact []FixtureImpact `json:"impact"`
 }
 
 // AssetDoc is one asset of the document.
@@ -43,7 +45,7 @@ type AssetDoc struct {
 
 // NewDocument builds the document, with the assets sorted by symbol. The date
 // comes from the caller, so the result does not depend on the clock.
-func NewDocument(asOf time.Time, assumptions []string, entries []Entry) Document {
+func NewDocument(asOf time.Time, assumptions []string, entries []Entry, impact []FixtureImpact) Document {
 	assets := make([]AssetDoc, 0, len(entries))
 	for _, e := range entries {
 		assets = append(assets, AssetDoc{
@@ -66,6 +68,7 @@ func NewDocument(asOf time.Time, assumptions []string, entries []Entry) Document
 		AsOf:          asOf.UTC().Format(time.DateOnly),
 		Assumptions:   append([]string{}, assumptions...),
 		Assets:        assets,
+		Impact:        append([]FixtureImpact{}, impact...),
 	}
 }
 
