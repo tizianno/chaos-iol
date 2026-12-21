@@ -1,13 +1,13 @@
 {
-  "version": "1.0.0",
-  "reviewed_on": "2026-12-12",
-  "source": "sector-calibrated reference assumptions (not investment advice)",
+  "version": "1.1.0",
+  "reviewed_on": "2026-12-21",
+  "source": "sector-calibrated reference assumptions (not investment advice); the rationale of four scenarios cites a real episode measured on 2026-12-21, see docs/calibration/2026-12-21.md",
   "scenarios": [
     {
       "id": "fx_jump_25",
       "name": "CCL jump (+25%)",
       "description": "Sudden peso devaluation: the CCL dollar rises 25% and Argentine sovereign debt sells off.",
-      "rationale": "Mirrors a devaluation episode with a bond sell-off and falling peso yields.",
+      "rationale": "Scenario based on a historical episode: from 2023-08-11 to 2023-08-18 the CCL dollar rose 24.0% (ArgentinaDatos). The +25% shock is a round number in that range, and the shocks on AR_SOVEREIGN and ARS_RATES are assumptions. It is a move of the factors run through the betas, not a replay of a portfolio on past prices.",
       "shocks": {
         "FX_CCL": 0.25,
         "AR_SOVEREIGN": -0.1,
@@ -29,7 +29,7 @@
       "id": "us_tech_crash",
       "name": "US tech sell-off (-18%)",
       "description": "US technology falls 18% and the broad market follows.",
-      "rationale": "Mirrors a valuation reset in US growth stocks with a mild rotation to commodities.",
+      "rationale": "Scenario based on a historical episode: in 2022 (2021-12-31 to 2022-12-30) QQQ fell 32.6% and SPY 18.2% (Tiingo adjusted close). The shocks of -18% and -9% are milder than that, and the +3% on COMMODITIES is an assumption. It is a move of the factors run through the betas, not a replay of a portfolio on past prices.",
       "shocks": {
         "US_TECH": -0.18,
         "US_BROAD": -0.09,
@@ -40,7 +40,7 @@
       "id": "ar_risk_shock",
       "name": "Country-risk shock (+350 bps)",
       "description": "Argentine country risk jumps 350 bps, sovereign assets fall and the CCL rate rises.",
-      "rationale": "Mirrors a political or fiscal shock that hits sovereign debt and the peso together.",
+      "rationale": "Scenario based on a historical episode: in the week after the 2019 primary elections (2019-08-09 to 2019-08-16) the CCL dollar rose 27.8% and the AR_SOVEREIGN factor, country risk times a duration of 3 years, moved -23.4% (ArgentinaDatos). The shocks of +15% and -25% are round numbers in that range, and US_BROAD at 0 is an assumption. It is a move of the factors run through the betas, not a replay of a portfolio on past prices.",
       "shocks": {
         "AR_SOVEREIGN": -0.25,
         "FX_CCL": 0.15,
@@ -62,7 +62,7 @@
       "id": "oil_commodities_slump",
       "name": "Oil & commodities slump",
       "description": "Crude oil and commodities drop sharply, hitting energy producers and Argentine export inflows.",
-      "rationale": "Mirrors a global demand slowdown or supply glut that pressures oil exporters.",
+      "rationale": "Scenario based on a historical episode: from 2019-12-31 to 2020-04-30 the DBC commodity fund fell 31.7% (Tiingo adjusted close). The -12% shock is milder than that, and the shocks on AR_SOVEREIGN and FX_CCL are assumptions. It is a move of the factors run through the betas, not a replay of a portfolio on past prices.",
       "shocks": {
         "COMMODITIES": -0.12,
         "AR_SOVEREIGN": -0.06,
