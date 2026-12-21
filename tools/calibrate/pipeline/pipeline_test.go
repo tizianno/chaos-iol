@@ -448,7 +448,7 @@ func TestRunMeasuresEpisodes(t *testing.T) {
 		{"US tech in 2022", compound(fQQQ, d(2021, 12, 31), d(2022, 12, 30)), -0.18, "us_tech_crash"},
 		{"US broad market in 2022", compound(fSPY, d(2021, 12, 31), d(2022, 12, 30)), -0.09, "us_tech_crash"},
 		{"CCL, week after the 2019 primary elections", compound(fCCL, d(2019, 8, 9), d(2019, 8, 16)), 0.15, "ar_risk_shock"},
-		{"CCL, week of the December 2023 devaluation", compound(fCCL, d(2023, 12, 8), d(2023, 12, 15)), 0.25, "fx_jump_25"},
+		{"CCL, week of 2023-08-14", compound(fCCL, d(2023, 8, 11), d(2023, 8, 18)), 0.25, "fx_jump_25"},
 		{"Country risk, week after the 2019 primary elections", sum(fAR, d(2019, 8, 9), d(2019, 8, 16)), -0.25, "ar_risk_shock"},
 	}
 	byName := map[string]float64{}

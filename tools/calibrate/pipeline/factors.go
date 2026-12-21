@@ -108,7 +108,7 @@ func episodeDefs() []episodeDef {
 		{"Commodities, January to April 2020", domain.FactorCommodities, day(2019, 12, 31), day(2020, 4, 30), "oil_commodities_slump"},
 		{"CCL, week after the 2019 primary elections", domain.FactorFXCCL, day(2019, 8, 9), day(2019, 8, 16), "ar_risk_shock"},
 		{"Country risk, week after the 2019 primary elections", domain.FactorARSovereign, day(2019, 8, 9), day(2019, 8, 16), "ar_risk_shock"},
-		{"CCL, week of the December 2023 devaluation", domain.FactorFXCCL, day(2023, 12, 8), day(2023, 12, 15), "fx_jump_25"},
+		{"CCL, week of 2023-08-14", domain.FactorFXCCL, day(2023, 8, 11), day(2023, 8, 18), "fx_jump_25"},
 	}
 }
 
