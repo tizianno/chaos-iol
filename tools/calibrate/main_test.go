@@ -142,7 +142,8 @@ func TestParseFlags(t *testing.T) {
 		{name: "unexpected argument", key: testKey, extra: []string{"extra"}, wantErr: "unexpected argument"},
 		{name: "unknown flag", key: testKey, extra: []string{"--nope"}, wantErr: "nope"},
 		{name: "dry run needs no key and no out dir", key: "", extra: []string{"--dry-run"}, remove: []string{"--out-dir"}},
-		{name: "offline needs no key", key: "", extra: []string{"--offline"}, remove: []string{"--cache-dir"}, wantErr: "--offline needs the cache"},
+		// The cache directory of argsFor does not exist, whatever the machine has.
+		{name: "offline without a cache", key: "", extra: []string{"--offline"}, wantErr: "--offline needs the cache"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
