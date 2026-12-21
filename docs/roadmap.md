@@ -13,11 +13,11 @@ Improvements we plan to add, in priority order. Each one has a short note on how
 
 ### 1. Property tests and fuzzing
 
-- [ ] Resolved. PR: _pending_
+- [x] Resolved. PR: [#15](https://github.com/tizianno/chaos-iol/pull/15)
 
 - Properties that must hold for any valid input: weights sum to 1, HHI values stay in range, no number is `NaN` or `Inf`, every proposal improves the worst scenario and passes the guard, the amount never exceeds the budget or the position sold, and the result is identical for any input order and worker count.
-- Built with `testing/quick` or `testing.F`, with a fixed seed that is printed on failure.
-- Fuzz the JSON input decoder and the symbol resolver: they must never panic.
+- Properties run on generated cases from `math/rand/v2` with a fixed seed. A failure message carries the case number, so the case can be rebuilt.
+- Fuzz targets (`testing.F`) cover the symbol check, portfolio and request validation, the symbol resolver, and the tool-argument decoder: they must never panic.
 - Add a `make fuzz` target and a short fuzz run in CI.
 - Golden files for the HTML and terminal reports, with an `-update` flag.
 

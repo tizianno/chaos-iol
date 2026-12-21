@@ -122,6 +122,8 @@ Test what costs money or breaks the protocol, and nothing else. Name the bug a t
 * `ImpliedCCL`: `AL30` at `75000` ARS and `AL30C` at `60` USD give `1250.0000`, `AL30D` is rejected, and a price of zero is rejected.
 * The same input gives the same output twice and across worker counts, a timeout returns an error and no result, the real embedded data validates, and nothing but JSON-RPC reaches stdout.
 
+**Other kinds of test.** Property tests run generated cases from a fixed seed (`property_test.go` in `engine` and `antidote`). Fuzz targets (`fuzz_test.go`) run their seed examples in `go test`, and `make fuzz FUZZTIME=30s` fuzzes them for real. A crash found by the fuzzer is saved under `testdata/fuzz/` and committed with its fix. Golden files in `internal/report/testdata/` hold the reports as the reader sees them; after an intended change, run `go test ./internal/report -update` and review the diff.
+
 **Gate before every merge:** `gofmt -s -l .`, `goimports -l .`, `go build ./...`, `go vet ./...`, the `shadow` analyzer, and `go test -race ./...`. CI runs build, vet, and tests with `-race` on every push and pull request, and `make lint` adds `staticcheck` and `shadow` locally.
 
 For a change that touches money math or the hedge logic, also check: FX is applied once, no float holds an amount, ARS and USD are never mixed, output does not depend on map order, and the guard runs on the final, floored, post-trade portfolio. A green build is not enough for those changes: run an attack on a fixture and compare with a hand calculation.

@@ -5,7 +5,7 @@ TOOLS_VERSION       := v0.49.0
 VERSION ?= dev
 LDFLAGS := -X main.version=$(VERSION)
 
-.PHONY: build test lint run tools
+.PHONY: build test lint run tools fuzz
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/chaos-iol ./cmd/chaos-iol
@@ -21,6 +21,19 @@ lint:
 	go vet -vettool=$$(command -v shadow || echo $(HOME)/go/bin/shadow) ./...
 	$(HOME)/go/bin/staticcheck ./...
 
+# Each fuzz target runs on its own: go test accepts one -fuzz target per package.
+FUZZTIME ?= 20s
+FUZZ_TARGETS := internal/domain:FuzzNormalizeSymbol \
+	internal/domain:FuzzNewPortfolio \
+	internal/domain:FuzzNewAntidoteRequest \
+	internal/catalog:FuzzResolve \
+	internal/mcpserver:FuzzDecodeArguments
+fuzz:
+	@for t in $(FUZZ_TARGETS); do \
+		pkg=$${t%%:*}; fn=$${t##*:}; \
+		echo "fuzz $$pkg $$fn ($(FUZZTIME))"; \
+		go test ./$$pkg -run='^$$' -fuzz="^$$fn$$" -fuzztime=$(FUZZTIME) || exit 1; \
+	done
 run:
 	go run ./cmd/chaos-iol $(ARGS)
 
