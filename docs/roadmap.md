@@ -23,17 +23,25 @@ Improvements we plan to add, in priority order. Each one has a short note on how
 
 ### 2. Calibrate betas and shocks with historical data
 
-- [ ] Resolved. PR: _pending_ (in progress: [#16](https://github.com/tizianno/chaos-iol/pull/16))
+- [x] Resolved. PR: [#16](https://github.com/tizianno/chaos-iol/pull/16)
 
 - An offline command in `tools/calibrate` (outside the binary, which stays network-free) downloads historical series and estimates the betas by regression. It splits each window 70/30 in time, shows how stable each beta is across windows, and writes a report and a JSON proposal. It never edits the catalog: adopting a proposal is a reviewed change.
-- The result is stored in the catalog JSON files with the window used and the review date. They stay versioned data that is validated at startup.
-- Scenario shocks stay as round numbers. Each scenario names the real episode it is based on, with the source and the period, and is described as a scenario based on a historical episode: a move of the factors run through the betas, not a replay of the portfolio on past prices.
-- With the new calibration, the false-diversification alert thresholds are reviewed too.
-- Still to decide after the first real run:
-  - The split between `US_TECH` and `US_BROAD` for CEDEARs. QQQ and SPY move almost together (a weekly correlation of about 0.95 in the first run), so the regression cannot separate the two. It needs a constrained estimate, or the catalog split stays.
-  - Gold versus commodities. In the first run GLD was barely explained by the factors, so the choice is between a documented override and a separate gold factor.
+- The first run is recorded in `docs/calibration/2026-12-21.md`: what was adopted (QQQ and YPFD), what stayed as it was, and why. The catalog files carry the review date and point to that record.
+- Scenario shocks stay as round numbers. For four of the six scenarios the rationale names the real episode it is based on, with the source and the period, and says that it is a scenario based on a historical episode: a move of the factors run through the betas, not a replay of the portfolio on past prices.
 
-### 3. CLI and terminal
+### 3. Calibration follow-ups
+
+- [ ] Resolved. PR: _pending_
+
+What the first calibration left open:
+
+- The split between `US_TECH` and `US_BROAD` for CEDEARs. QQQ and SPY move almost together (a weekly correlation of about 0.95 in the first run), so the regression cannot separate the two. It needs a constrained estimate, or the catalog split stays.
+- Gold versus commodities. In the first run GLD was barely explained by the factors, so the choice is between a documented override and a separate gold factor.
+- The false-diversification alert thresholds, reviewed with the calibrated betas. The alert on the `tech-heavy` sample stayed on, but the thresholds themselves were not reviewed.
+- The Argentine shares other than YPFD. Their `AR_SOVEREIGN` betas moved too much between windows, and the data points to an `FX_CCL` beta of about 1.0 against 0.40 to 0.80 in the catalog.
+- The tool proposes the full YPFD row, while the adopted one comes from a restricted regression. The specification should be explicit in `tools/calibrate`, so that a run reproduces it.
+
+### 4. CLI and terminal
 
 - [ ] Resolved. PR: _pending_
 
@@ -41,15 +49,15 @@ Improvements we plan to add, in priority order. Each one has a short note on how
 - Proportional bars in the terminal report, with an ASCII fallback.
 - `attack --scenarios a,b`, `scenarios --json`, and `attack --file` or `--stdin` to analyze your own portfolio without an assistant.
 
-### 4. Structured messages
+### 5. Structured messages
 
 - [ ] Resolved. PR: _pending_
 
 - The engine and the optimizer stop returning English sentences. They return codes with parameters (warnings, side effects, reasons), and the report and the tool output turn them into text.
-- Nothing is translated here. English stays the only language and the output does not change, so this is a safe refactor that the translations (item 14) build on.
+- Nothing is translated here. English stays the only language and the output does not change, so this is a safe refactor that the translations (item 15) build on.
 - A test checks that every code has a text and that no internal code leaks into the output.
 
-### 5. Compare portfolios (what-if)
+### 6. Compare portfolios (what-if)
 
 - [ ] Resolved. PR: _pending_
 
@@ -59,7 +67,7 @@ Improvements we plan to add, in priority order. Each one has a short note on how
 
 ## Then: coverage, access, and release
 
-### 6. Cover every IOL asset
+### 7. Cover every IOL asset
 
 - [ ] Resolved. PR: _pending_
 
@@ -70,7 +78,7 @@ Improvements we plan to add, in priority order. Each one has a short note on how
 - An alias table maps IOL codes that differ from the original ticker (for example `GOGL` versus `GOOGL`).
 - Every new entry goes through startup validation and a resolution test. A test checks that no `D` or `C` species from the listing falls to unknown.
 
-### 7. OAuth 2.1 with PKCE (resource server)
+### 8. OAuth 2.1 with PKCE (resource server)
 
 - [ ] Resolved. PR: _pending_
 
@@ -86,14 +94,14 @@ Improvements we plan to add, in priority order. Each one has a short note on how
 - **Tests:** a fake provider with `httptest` and ephemeral keys, with no real network. Cases: missing token, malformed token, `alg: none`, bad signature, unknown key, expired token, wrong issuer or audience, missing scope, key rotation, provider down, and that the token never appears in any log.
 - **Delivery in three PRs:** (a) configuration and mode selection, (b) metadata, (c) verifier, keys, and security tests. When done, remove the demo token from the README and document how to add the connector in claude.ai.
 
-### 8. Per-user rate limits
+### 9. Per-user rate limits
 
 - [ ] Resolved. PR: _pending_
 
 - With OAuth on, a per-user request limit with an in-memory sliding window that answers `429` with `Retry-After`.
 - A global per-process cap for `token` mode.
 
-### 9. Release
+### 10. Release
 
 - [ ] Resolved. PR: _pending_
 
@@ -103,7 +111,7 @@ Improvements we plan to add, in priority order. Each one has a short note on how
 
 ## Later: extend the model
 
-### 10. Multi-trade rebalancing
+### 11. Multi-trade rebalancing
 
 - [ ] Resolved. PR: _pending_
 
@@ -115,28 +123,28 @@ Today each proposal is one purchase from one source. The extension allows severa
 - The guard always runs on the final, rounded portfolio.
 - Hand-computed tests for each rule, and property tests that the result is the same for any input order and worker count.
 
-### 11. Base currency in pesos
+### 12. Base currency in pesos
 
 - [ ] Resolved. PR: _pending_
 
 Accept `base_currency: ARS`. The engine already computes drawdowns in both currencies, so the work is choosing which one ranks the scenarios and sets the target. Hedge sizing happens in the chosen currency, with the same conversion as today. Tested with hand-computed values.
 
-### 12. Liquidity factor
+### 13. Liquidity factor
 
 - [ ] Resolved. PR: _pending_
 
 Add a `LIQUIDITY` factor (with shocks between -1 and 0) and a liquidity-crunch scenario. The haircut depends on each asset's `liquidity_score`. It is validated at startup with the rest of the data. The antidote liquidity filter stays.
 
-### 13. Per-request overrides
+### 14. Per-request overrides
 
 - [ ] Resolved. PR: _pending_
 
 An `overrides` field that lets a user correct an asset's profile for a single request. It is validated like catalog data, applies to that call only, and the report marks it as user-supplied.
 
-### 14. Reports in several languages
+### 15. Reports in several languages
 
 - [ ] Resolved. PR: _pending_
 
-- Texts move to an embedded message catalog per language (Spanish, English, Portuguese), on top of the codes from item 4. It waits until the codes and the tool texts stop changing.
+- Texts move to an embedded message catalog per language (Spanish, English, Portuguese), on top of the codes from item 5. It waits until the codes and the tool texts stop changing.
 - Scenario names and descriptions are stored per language in the data file.
 - An optional `language` input selects the language. A test checks that every key exists in every language and that no internal code leaks into the output.
