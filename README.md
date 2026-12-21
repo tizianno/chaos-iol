@@ -138,7 +138,7 @@ Command-line flags take precedence over environment variables.
 ## Security guarantees
 
 * **No credentials, no execution:** `chaos-iol` only reads input payloads and proposes trades; it never touches IOL accounts.
-* **No outbound network:** the binary runs fully offline and makes no external calls.
+* **No outbound network:** the binary runs fully offline and makes no external calls. The calibration tool in `tools/calibrate` is a separate development program that downloads data when you run it, and it is not part of the binary.
 * **Log privacy:** the structured logger writes to `stderr` and never records tickers, quantities, or balances.
 * **Fail-closed:** on unknown fields, out-of-range decimals, or no viable hedge, it fails with typed errors and never invents results.
 
@@ -146,7 +146,8 @@ Command-line flags take precedence over environment variables.
 
 ## Known limits and next steps
 
+* **Assumptions, partly calibrated:** betas and shocks started as sector-calibrated assumptions. A first calibration with historical data adjusted QQQ and YPFD, and cited a measured episode for four of the six scenarios; everything else is still the original assumption. What was adopted and what was left out is in [`docs/calibration/2026-12-21.md`](docs/calibration/2026-12-21.md), and the offline tool is described in [`tools/calibrate/README.md`](tools/calibrate/README.md).
 * **Curated catalog (35 instruments):** assets outside the catalog go through heuristics (LECAPs, `D`/`C` suffixes, FCI) or fall to `UNKNOWN` with a warning (if they exceed 20% of the invested value, the notice moves to the top). Options are not modeled because of their non-linear behavior. Some dollar species whose ticker differs from the underlying (such as `GOGLD` vs. `GOOGL`) have to be added to the catalog manually.
 * **One trade per proposal and a swap cap:** each recommendation uses a single source asset (at most 50% of a position in `ZERO_CASH_SWAP`); without quotes it returns `quantity_requires_quote: true`. In portfolios heavily concentrated in tech, hedging to −8% with `CASH_INJECTION` can require a lot of capital (using `ZERO_CASH_SWAP` bounds the amount).
 * **USD base currency:** totals are reported in USD and ARS, but the ranking and the `tau` target are evaluated in USD.
-* **Roadmap:** OAuth 2.1 authentication for multi-user remote deployment, full coverage of the IOL panel, and multilingual HTML reports (ES/EN/PT). The detail is in [`docs/roadmap.md`](docs/roadmap.md).
+* **Roadmap:** a what-if comparison of portfolio variants, OAuth 2.1 authentication for multi-user remote deployment, full coverage of the IOL panel, multi-trade rebalancing, and multilingual HTML reports (ES/EN/PT). The detail is in [`docs/roadmap.md`](docs/roadmap.md).

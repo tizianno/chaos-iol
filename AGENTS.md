@@ -15,7 +15,7 @@ Two ways to run it: over `stdio` for a local MCP host, and over Streamable HTTP 
 * **The engine never moves money.** No code path places, modifies, or cancels an order. No IOL credentials. No "execute" flag or tool. Output says "proposal", never "order".
 * **The LLM never does financial math.** Every number shown to the user comes from deterministic Go code with units and currency. This includes `fx_rate_ccl`, which comes from IOL's MCP or from the user, never from the assistant's estimate or a web page.
 * **Fail closed.** Ambiguous or invalid input returns a typed error. Never guess or silently default. "No hedge needed" and "no viable antidote" are valid results, not errors, and a weak proposal is never invented to fill the list.
-* **No outbound network.** All data arrives in the request. The HTTP server only listens: no HTTP client, no `http.DefaultClient`, no `http.Get`/`Post`, no `net.Dial*`, and no `http.DefaultServeMux`. `net/http` is allowed only in `mcpserver` and `cmd`. An AST test enforces it.
+* **No outbound network.** All data arrives in the request. The HTTP server only listens: no HTTP client, no `http.DefaultClient`, no `http.Get`/`Post`, no `net.Dial*`, and no `http.DefaultServeMux`. `net/http` is allowed only in `mcpserver` and `cmd`. An AST test enforces it. The tools in `tools/` are development programs, not part of the binary, and the server never imports them. They may reach the network when a person runs them, and the AST test does not scan them.
 * **Never log or commit portfolio data.** Log counts, durations, scenario IDs, and error kinds, never symbols, quantities, balances, request bodies, headers, or the token. Fixtures and tests use synthetic data only. On a deployed server the portfolio travels over the network and the host can see it, so public demos use fixtures.
 * **Money is `decimal.Decimal`, ratios are `float64`.** Every amount carries its currency, and ARS and USD are never added. Convert through one function using `fx_rate_ccl`. Bound every external decimal before arithmetic: check `Exponent()` in `[-12, 15]` before `Abs().Cmp(1e15)`.
 * **No NaN, no Inf.** Validate once at the boundary. Inner packages trust validated types and do not re-validate.
@@ -36,6 +36,7 @@ Two ways to run it: over `stdio` for a local MCP host, and over Streamable HTTP 
 | `internal/adapters/fixtures` | synthetic portfolios | `domain` |
 | `internal/mcpserver` | MCP tools, schemas, error mapping, HTTP transport | `domain` only |
 | `cmd/chaos-iol` | wiring, config, flags, signals | everything |
+| `tools/calibrate` | offline calibration of betas from historical data, report mode only | `domain`, `engine`, `catalog` |
 
 * **Pure core.** `domain`, `engine`, `antidote`, and `catalog` do no I/O and never import `os`, `net/http`, or MCP types.
 * **Consumer-owned interfaces.** Define small interfaces where they are used and return concrete structs. `engine` owns `ProfileResolver`. `mcpserver` defines its own interfaces over the engine, optimizer, scenarios, and report writer, and `cmd` wires the concrete types. `mcpserver` never imports `engine`, `antidote`, `catalog`, or `report`.

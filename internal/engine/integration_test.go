@@ -108,3 +108,65 @@ func TestRun_UnknownTickerFixtureWarns(t *testing.T) {
 		t.Errorf("Run(unknown-ticker) second warning = %q; want the MYTECH warning", got.Warnings[1])
 	}
 }
+
+// realReturnUSD is the dollar return of one catalog asset in a scenario, with the
+// real catalog.
+func realReturnUSD(t *testing.T, symbol string, s domain.Scenario) float64 {
+	t.Helper()
+	c, err := catalog.Load()
+	if err != nil {
+		t.Fatalf("catalog.Load() error = %v; want nil", err)
+	}
+	got, err := New(c.Scenarios(), c, 5*time.Second, 1, nil).ReturnUSD(symbol, s)
+	if err != nil {
+		t.Fatalf("ReturnUSD(%s, %s) error = %v; want nil", symbol, s.ID, err)
+	}
+	return got
+}
+
+func realScenario(t *testing.T, id string) domain.Scenario {
+	t.Helper()
+	c, err := catalog.Load()
+	if err != nil {
+		t.Fatalf("catalog.Load() error = %v; want nil", err)
+	}
+	for _, s := range c.Scenarios() {
+		if s.ID == id {
+			return s
+		}
+	}
+	t.Fatalf("scenario %q is not in the catalog", id)
+	return domain.Scenario{}
+}
+
+// YPFD is a peso share whose price follows the CCL one for one (FX_CCL beta
+// 1.0), so a devaluation alone leaves its dollar value where it was:
+// (1 + 1.0 * 0.25) / 1.25 - 1 = 0. The first regression gave 1.15, which would
+// show +3.0% here ((1 + 1.15 * 0.25) / 1.25 - 1) and is not a gain the data
+// supports: its standard error was 0.09.
+func TestReturnUSD_YPFDGainsNothingFromADevaluationAlone(t *testing.T) {
+	t.Parallel()
+	devaluation := domain.Scenario{ID: "fx_only", Name: "CCL jump only", Shocks: map[domain.RiskFactor]float64{domain.FactorFXCCL: 0.25}}
+	if got := realReturnUSD(t, "YPFD", devaluation); !near(got, 0) {
+		t.Errorf("ReturnUSD(YPFD, CCL +25%% alone) = %v; want 0", got)
+	}
+}
+
+// Hand-computed in the real fx_jump_25 scenario (CCL +25%, AR_SOVEREIGN -10%,
+// ARS_RATES -4%): native return 1.46 * -0.10 = -0.146. In pesos, -0.146 +
+// 1.0 * 0.25 = 0.104. In dollars, 1.104 / 1.25 - 1 = -0.1168.
+func TestReturnUSD_YPFDInTheCCLJump(t *testing.T) {
+	t.Parallel()
+	if got, want := realReturnUSD(t, "YPFD", realScenario(t, "fx_jump_25")), -0.1168; !near(got, want) {
+		t.Errorf("ReturnUSD(YPFD, fx_jump_25) = %v; want %v", got, want)
+	}
+}
+
+// QQQ is the proxy of US_TECH, so in the tech sell-off it falls exactly as much
+// as the factor, -18%, and not 1.5 points more through a broad-market beta.
+func TestReturnUSD_QQQFollowsUSTechAndNothingElse(t *testing.T) {
+	t.Parallel()
+	if got, want := realReturnUSD(t, "QQQ", realScenario(t, "us_tech_crash")), -0.18; !near(got, want) {
+		t.Errorf("ReturnUSD(QQQ, us_tech_crash) = %v; want %v", got, want)
+	}
+}

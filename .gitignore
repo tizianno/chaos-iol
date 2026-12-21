@@ -27,6 +27,8 @@ go.work.sum
 # Generated reports
 /chaos-iol-reports/
 /*.html
+# Output of tools/calibrate (proposals for review, not data to commit)
+/calibration-out/
 
 # AI assistant and editor files
 .claude/

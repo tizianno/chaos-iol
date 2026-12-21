@@ -1,7 +1,7 @@
 {
-  "version": "1.0.0",
-  "reviewed_on": "2026-12-12",
-  "source": "sector-calibrated reference assumptions (not investment advice)",
+  "version": "1.1.0",
+  "reviewed_on": "2026-12-21",
+  "source": "sector-calibrated reference assumptions (not investment advice); QQQ and YPFD recalibrated on 2026-12-21 from five years of weekly returns, see docs/calibration/2026-12-21.md",
   "assets": [
     {
       "symbol": "NVDA",
@@ -26,8 +26,7 @@
       "liquidity_score": 0.97,
       "sensitivities": {
         "FX_CCL": 0,
-        "US_TECH": 1.0,
-        "US_BROAD": 0.15
+        "US_TECH": 1.0
       },
       "is_antidote": false
     },
@@ -275,9 +274,9 @@
       "settlement": "24H",
       "liquidity_score": 0.9,
       "sensitivities": {
-        "AR_SOVEREIGN": 1.05,
-        "FX_CCL": 0.8,
-        "COMMODITIES": 0.45
+        "AR_SOVEREIGN": 1.46,
+        "FX_CCL": 1.0,
+        "COMMODITIES": 0.81
       },
       "is_antidote": false
     },
