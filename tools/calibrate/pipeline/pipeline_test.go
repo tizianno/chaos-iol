@@ -537,12 +537,12 @@ func TestParamsValidation(t *testing.T) {
 			}
 		})
 	}
-	if err := params().validate(); err != nil {
+	if err := params().Validate(); err != nil {
 		t.Errorf("valid parameters rejected: %v", err)
 	}
 	p := params()
 	p.Windows, p.SovereignDurationYears = []int{15}, 50
-	if err := p.validate(); err != nil {
+	if err := p.Validate(); err != nil {
 		t.Errorf("parameters at the limits rejected: %v", err)
 	}
 }

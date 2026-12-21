@@ -63,7 +63,9 @@ type Params struct {
 	Progress func(string)
 }
 
-func (p Params) validate() error {
+// Validate checks the parameters. Run calls it, and the command line calls it
+// before a dry run, so the same rules apply to both.
+func (p Params) Validate() error {
 	if p.End.IsZero() {
 		return errors.New("the end date is not set")
 	}
@@ -132,7 +134,7 @@ func Tickers(targets []plan.Target) []string {
 // its catalog betas with a warning. A factor series that cannot be had stops the
 // run, because every regression depends on it.
 func Run(ctx context.Context, data Data, assets []domain.AssetProfile, scenarios []domain.Scenario, p Params) (Result, error) {
-	if err := p.validate(); err != nil {
+	if err := p.Validate(); err != nil {
 		return Result{}, fmt.Errorf("parameters: %w", err)
 	}
 	p.End = time.Date(p.End.Year(), p.End.Month(), p.End.Day(), 0, 0, 0, 0, time.UTC)
