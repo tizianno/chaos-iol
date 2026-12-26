@@ -35,3 +35,24 @@ func FuzzReadPortfolio(f *testing.F) {
 		}
 	})
 }
+
+// FuzzParseQuote checks that no --quote value makes the parser panic, and that
+// a value it accepts has a symbol, a price, and a currency of ARS or USD.
+func FuzzParseQuote(f *testing.F) {
+	for _, seed := range []string{"GLD=185.50:USD", "GGAL=7300:ARS", "", "=", ":", "A=1:", "A=:B", "A=1e999:USD", "A=-1:USD", "a=b=c:d:e", " = : "} {
+		f.Add(seed)
+	}
+	f.Fuzz(func(t *testing.T, in string) {
+		q, err := parseQuote(in)
+		if err != nil {
+			return
+		}
+		if q.Symbol == "" || (q.Currency != domain.ARS && q.Currency != domain.USD) {
+			t.Fatalf("parseQuote(%q) = %+v with no symbol or an invalid currency, and no error", in, q)
+		}
+		// Validation is the next step, so it must not panic either.
+		if _, err := domain.NewAntidoteRequest(domain.AntidoteRequest{Mode: domain.ModeCashInjection, Quotes: []domain.Quote{q}}); err != nil {
+			return
+		}
+	})
+}

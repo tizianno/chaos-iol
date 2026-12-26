@@ -61,7 +61,7 @@ func main() {
 // 1 runtime error, 2 usage or invalid input.
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: chaos-iol serve|attack|scenarios|version")
+		fmt.Fprintln(stderr, "usage: chaos-iol serve|attack|antidote|scenarios|version")
 		return exitUsage
 	}
 	switch args[0] {
@@ -72,6 +72,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return runScenarios(args[1:], stdout, stderr)
 	case "attack":
 		return runAttack(ctx, args[1:], stdout, stderr)
+	case "antidote":
+		return runAntidote(ctx, args[1:], stdout, stderr)
 	case "serve":
 		return runServe(ctx, args[1:], stderr)
 	default:
@@ -228,13 +230,9 @@ func attack(ctx context.Context, args []string, stdin io.Reader, stdout, stderr 
 	fs := flag.NewFlagSet("chaos-iol attack", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	registerConfig(fs, &cfg)
-	fixture := fs.String("fixture", "", "synthetic portfolio name")
-	file := fs.String("file", "", "path of a portfolio in JSON (the format of examples/tech-heavy.json)")
-	useStdin := fs.Bool("stdin", false, "read a portfolio in JSON from the standard input")
-	asJSON := fs.Bool("json", false, "print the attack result as JSON")
+	source := registerPortfolioFlags(fs)
+	out := registerOutputFlags(fs, "print the attack result as JSON")
 	scenarioList := fs.String("scenarios", "", "comma-separated scenario ids to run (default: all; see the scenarios command)")
-	noColor := fs.Bool("no-color", false, "never use color (also off when NO_COLOR is set, TERM is dumb, or the output is not a terminal)")
-	ascii := fs.Bool("ascii", false, "draw the bars with # and + (automatic when TERM is dumb or the locale is not UTF-8)")
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
 	}
@@ -246,12 +244,7 @@ func attack(ctx context.Context, args []string, stdin io.Reader, stdout, stderr 
 		fmt.Fprintf(stderr, "chaos-iol attack: unexpected argument %q\n", fs.Arg(0))
 		return exitUsage
 	}
-	raw, err := loadPortfolio(*fixture, *file, *useStdin, stdin)
-	if err != nil {
-		fmt.Fprintf(stderr, "chaos-iol attack: %v\n", err)
-		return exitUsage
-	}
-	p, err := domain.NewPortfolio(raw)
+	p, err := source.load(stdin)
 	if err != nil {
 		fmt.Fprintf(stderr, "chaos-iol attack: %v\n", err)
 		return exitUsage
@@ -289,7 +282,7 @@ func attack(ctx context.Context, args []string, stdin io.Reader, stdout, stderr 
 		return exitRuntime
 	}
 
-	if *asJSON {
+	if *out.json {
 		enc := json.NewEncoder(stdout)
 		enc.SetIndent("", "  ")
 		if err = enc.Encode(res); err != nil {
@@ -298,7 +291,7 @@ func attack(ctx context.Context, args []string, stdin io.Reader, stdout, stderr 
 		}
 		return exitOK
 	}
-	opts := terminalOptions(isTTY, os.Getenv, *noColor, *ascii)
+	opts := out.terminal(isTTY, os.Getenv)
 	text, err := report.RenderTerminal(domain.ReportData{Attack: res}, opts)
 	if err != nil {
 		logger.Error("render terminal report", "error", err)

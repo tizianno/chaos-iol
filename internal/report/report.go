@@ -62,6 +62,10 @@ func formatPercentRaw(v float64) string {
 	return fmt.Sprintf("%.2f%%", v*100)
 }
 
+// hedgeNotice is printed above the hedge proposals of the terminal report. A
+// proposal is a simulation: nothing is bought or sold here.
+const hedgeNotice = "Proposals are simulations, not orders and not financial advice. Nothing is bought or sold here: any order is confirmed with you and placed through IOL's MCP."
+
 // TerminalOptions are the choices the caller makes about the terminal. The
 // renderer reads no environment, so the same data and options always give the
 // same text; the caller decides from the terminal and the environment.
@@ -203,6 +207,7 @@ func RenderTerminal(data domain.ReportData, opts TerminalOptions) (string, error
 		b.WriteString(colorize("--------------------------------------------------------------------------------", ansiGray, color))
 		b.WriteString("\n")
 
+		writeLines(&b, wrapLines("Notice: ", "        ", hedgeNotice, termWidth))
 		b.WriteString(fmt.Sprintf("Status: %s\n", data.Antidote.Status))
 		if data.Antidote.Reason != "" {
 			writeLines(&b, wrapLines("Note:   ", "        ", data.Antidote.Reason, termWidth))

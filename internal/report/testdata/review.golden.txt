@@ -26,6 +26,9 @@ Bars: █ is a loss, ░ a gain; a full bar is 22.65%.
 --------------------------------------------------------------------------------
  HEDGE PROPOSALS (ANTIDOTE)
 --------------------------------------------------------------------------------
+Notice: Proposals are simulations, not orders and not financial advice. Nothing
+        is bought or sold here: any order is confirmed with you and placed
+        through IOL's MCP.
 Status: PROPOSALS
 
 Proposal #1: Buy GLD via cash (Source: CASH_USD)

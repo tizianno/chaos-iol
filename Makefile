@@ -28,7 +28,8 @@ FUZZ_TARGETS := internal/domain:FuzzNormalizeSymbol \
 	internal/domain:FuzzNewAntidoteRequest \
 	internal/catalog:FuzzResolve \
 	internal/mcpserver:FuzzDecodeArguments \
-	cmd/chaos-iol:FuzzReadPortfolio
+	cmd/chaos-iol:FuzzReadPortfolio \
+	cmd/chaos-iol:FuzzParseQuote
 fuzz:
 	@for t in $(FUZZ_TARGETS); do \
 		pkg=$${t%%:*}; fn=$${t##*:}; \
