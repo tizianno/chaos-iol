@@ -33,6 +33,15 @@ Runs a full diagnosis on the synthetic `tech-heavy` portfolio (6 tech CEDEARs + 
 ./bin/chaos-iol scenarios
 ```
 
+To analyze your own portfolio, give it as JSON in the format of [`examples/tech-heavy.json`](examples/tech-heavy.json), from a file or from the standard input. It is read on your machine and the binary makes no network calls:
+
+```bash
+./bin/chaos-iol attack --file my-portfolio.json
+cat my-portfolio.json | ./bin/chaos-iol attack --stdin
+```
+
+Other options of `attack`: `--scenarios us_tech_crash,fx_jump_25` runs only those scenarios (the ids come from `chaos-iol scenarios`, and `scenarios --json` prints them with their shocks), and `--json` prints the result as JSON. The terminal report draws a bar next to each scenario and each position: a block for a loss and a lighter block for a gain, with the signed number beside it. Color turns on by itself on a terminal. `--no-color`, a `NO_COLOR` variable, or `TERM=dumb` turn it off. The bars use `#` and `+` with `--ascii`, with `TERM=dumb`, or when the locale is not UTF-8.
+
 ### 2. Run it as a local MCP server (`stdio`): recommended for real portfolios
 
 The binary runs locally, without exposing ports or sending data over the network. Register `bin/chaos-iol` in your MCP client (Claude Desktop, Kiro, OpenCode, etc.):
@@ -130,6 +139,8 @@ Command-line flags take precedence over environment variables.
 | `--http` | `PORT` | empty (`stdio`) | HTTP address (`:8080`, `127.0.0.1:8080`) |
 | — | `CHAOS_HTTP_TOKEN` | — | Bearer token (≥ 32 characters). Required with `--http` |
 | `--http-no-auth` | — | `false` | Disables the token over HTTP (local testing only) |
+| `--no-color` (`attack`) | `NO_COLOR` | color on a terminal | Turns color off. Any non-empty `NO_COLOR` does the same, as does `TERM=dumb` |
+| `--ascii` (`attack`) | `LC_ALL`, `LC_CTYPE`, `LANG` | automatic | Draws the bars with `#` and `+`. Automatic when the locale is not UTF-8 or `TERM=dumb` |
 
 **Exit codes:** `0` success · `1` runtime error · `2` usage or invalid input.
 

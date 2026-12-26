@@ -47,11 +47,18 @@ What was done:
 
 - [ ] Resolved. PR: _pending_
 
-- `NO_COLOR`, terminal detection, and a `--no-color` option.
-- Proportional bars in the terminal report, with an ASCII fallback.
+- Color on a terminal by itself, with `NO_COLOR`, `TERM=dumb`, and a `--no-color` option to turn it off.
+- Proportional bars next to each scenario and each position in the terminal report, with an ASCII fallback (`--ascii`, `TERM=dumb`, or a locale that is not UTF-8). A loss and a gain differ by character and by the signed number, not only by color.
 - `attack --scenarios a,b`, `scenarios --json`, and `attack --file` or `--stdin` to analyze your own portfolio without an assistant.
 
-### 5. Structured messages
+### 5. Hedge search from the CLI
+
+- [ ] Resolved. PR: _pending_
+
+- An `antidote` subcommand that reads a portfolio the way `attack` does (`--file` or `--stdin`) and prints the hedge proposals. The mode, the target drawdown, the budget, and the quotes are options. It reuses the portfolio loader of `attack`.
+- It says "proposal" and never "order", and it reminds the user that any order is confirmed and placed through IOL's MCP.
+
+### 6. Structured messages
 
 - [ ] Resolved. PR: _pending_
 
@@ -59,7 +66,7 @@ What was done:
 - English stays the only language and the output does not change, so this is a safe refactor.
 - A test checks that every code has a text and that no internal code leaks into the output.
 
-### 6. Compare portfolios (what-if)
+### 7. Compare portfolios (what-if)
 
 - [ ] Resolved. PR: _pending_
 
@@ -69,7 +76,7 @@ What was done:
 
 ## Then: coverage, access, and release
 
-### 7. Cover every IOL asset
+### 8. Cover every IOL asset
 
 - [ ] Resolved. PR: _pending_
 
@@ -80,7 +87,7 @@ What was done:
 - An alias table maps IOL codes that differ from the original ticker (for example `GOGL` versus `GOOGL`).
 - Every new entry goes through startup validation and a resolution test. A test checks that no `D` or `C` species from the listing falls to unknown.
 
-### 8. OAuth 2.1 with PKCE (resource server)
+### 9. OAuth 2.1 with PKCE (resource server)
 
 - [ ] Resolved. PR: _pending_
 
@@ -96,14 +103,14 @@ What was done:
 - **Tests:** a fake provider with `httptest` and ephemeral keys, with no real network. Cases: missing token, malformed token, `alg: none`, bad signature, unknown key, expired token, wrong issuer or audience, missing scope, key rotation, provider down, and that the token never appears in any log.
 - **Delivery in three PRs:** (a) configuration and mode selection, (b) metadata, (c) verifier, keys, and security tests. When done, remove the demo token from the README and document how to add the connector in claude.ai.
 
-### 9. Per-user rate limits
+### 10. Per-user rate limits
 
 - [ ] Resolved. PR: _pending_
 
 - With OAuth on, a per-user request limit with an in-memory sliding window that answers `429` with `Retry-After`.
 - A global per-process cap for `token` mode.
 
-### 10. Release
+### 11. Release
 
 - [ ] Resolved. PR: _pending_
 
@@ -113,7 +120,7 @@ What was done:
 
 ## Later: extend the model
 
-### 11. Multi-trade rebalancing
+### 12. Multi-trade rebalancing
 
 - [ ] Resolved. PR: _pending_
 
@@ -125,25 +132,25 @@ Today each proposal is one purchase from one source. The extension allows severa
 - The guard always runs on the final, rounded portfolio.
 - Hand-computed tests for each rule, and property tests that the result is the same for any input order and worker count.
 
-### 12. Base currency in pesos
+### 13. Base currency in pesos
 
 - [ ] Resolved. PR: _pending_
 
 Accept `base_currency: ARS`. The engine already computes drawdowns in both currencies, so the work is choosing which one ranks the scenarios and sets the target. Hedge sizing happens in the chosen currency, with the same conversion as today. Tested with hand-computed values.
 
-### 13. Liquidity factor
+### 14. Liquidity factor
 
 - [ ] Resolved. PR: _pending_
 
 Add a `LIQUIDITY` factor (with shocks between -1 and 0) and a liquidity-crunch scenario. The haircut depends on each asset's `liquidity_score`. It is validated at startup with the rest of the data. The antidote liquidity filter stays.
 
-### 14. Per-request overrides
+### 15. Per-request overrides
 
 - [ ] Resolved. PR: _pending_
 
 An `overrides` field that lets a user correct an asset's profile for a single request. It is validated like catalog data, applies to that call only, and the report marks it as user-supplied.
 
-### 15. Separate gold factor
+### 16. Separate gold factor
 
 - [ ] Resolved. PR: _pending_
 
