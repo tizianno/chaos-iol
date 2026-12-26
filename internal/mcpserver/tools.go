@@ -124,12 +124,6 @@ type reportInput struct {
 	Force      bool   `json:"force,omitempty" jsonschema:"overwrite an existing report file on the stdio server; rejected on HTTP"`
 }
 
-// scenariosOut is the output of list_chaos_scenarios.
-type scenariosOut struct {
-	SchemaVersion string            `json:"schema_version"`
-	Scenarios     []domain.Scenario `json:"scenarios"`
-}
-
 // reportOut is the output of generate_chaos_report.
 type reportOut struct {
 	SchemaVersion    string `json:"schema_version"`
@@ -149,7 +143,7 @@ func (s *Server) listScenarios(_ context.Context, _ struct{}) (*mcp.CallToolResu
 	if scenarios == nil {
 		scenarios = []domain.Scenario{}
 	}
-	return jsonResult(scenariosOut{SchemaVersion: domain.SchemaVersion, Scenarios: scenarios})
+	return jsonResult(domain.ScenarioList{SchemaVersion: domain.SchemaVersion, Scenarios: scenarios})
 }
 
 // runAttack validates the portfolio and the request, then runs the scenarios.

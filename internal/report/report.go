@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"fmt"
 	"html/template"
+	"math"
 	"sort"
 	"strings"
 
@@ -61,8 +62,21 @@ func formatPercentRaw(v float64) string {
 	return fmt.Sprintf("%.2f%%", v*100)
 }
 
+// TerminalOptions are the choices the caller makes about the terminal. The
+// renderer reads no environment, so the same data and options always give the
+// same text; the caller decides from the terminal and the environment.
+type TerminalOptions struct {
+	// Color adds ANSI colors. Every level also has a text label, and every bar
+	// has a signed number next to it, so nothing depends on color alone.
+	Color bool
+	// ASCII draws the bars with # and + instead of block characters.
+	ASCII bool
+}
+
 // RenderTerminal renders the terminal report. Output is deterministic.
-func RenderTerminal(data domain.ReportData, color bool) (string, error) {
+func RenderTerminal(data domain.ReportData, opts TerminalOptions) (string, error) {
+	color := opts.Color
+	style := barStyleFor(opts.ASCII)
 	var b strings.Builder
 
 	// Header
@@ -149,9 +163,14 @@ func RenderTerminal(data domain.ReportData, color bool) (string, error) {
 	b.WriteString("\n")
 	b.WriteString(colorize("--------------------------------------------------------------------------------", ansiGray, color))
 	b.WriteString("\n")
-	b.WriteString(fmt.Sprintf("%-10s %-32s %14s %18s\n", "LEVEL", "SCENARIO", "DRAWDOWN", "IMPACT USD"))
-	b.WriteString(fmt.Sprintf("%-10s %-32s %14s %18s\n", "-----", "--------", "--------", "----------"))
+	b.WriteString(fmt.Sprintf("%-10s %-29s %-*s %8s %16s\n", "LEVEL", "SCENARIO", barWidth, "BAR", "DRAWDOWN", "IMPACT USD"))
+	b.WriteString(fmt.Sprintf("%-10s %-29s %-*s %8s %16s\n", "-----", "--------", barWidth, "---", "--------", "----------"))
 
+	// A full bar is the largest move in the table, and the legend says how much.
+	var largest float64
+	for _, s := range scenarios {
+		largest = math.Max(largest, math.Abs(s.DrawdownUSD))
+	}
 	for _, s := range scenarios {
 		lvl := levelForDrawdown(s.DrawdownUSD)
 		colorCode := ansiGreen
@@ -160,14 +179,18 @@ func RenderTerminal(data domain.ReportData, color bool) (string, error) {
 		} else if lvl == LevelWarn {
 			colorCode = ansiYellow
 		}
-
-		name := truncate(s.Name, 32)
-		b.WriteString(fmt.Sprintf("%-10s %-32s %14s %18s\n",
-			colorize(fmt.Sprintf("[%s]", lvl), colorCode, color),
-			name,
+		// Pad before coloring: the escape codes would count as width.
+		b.WriteString(fmt.Sprintf("%s %-29s %s %8s %16s\n",
+			colorize(fmt.Sprintf("%-10s", "["+lvl+"]"), colorCode, color),
+			truncate(s.Name, 29),
+			colorize(textBar(s.DrawdownUSD, largest, style), colorCode, color),
 			formatPercent(s.DrawdownUSD),
 			formatUSD(s.ImpactUSD),
 		))
+	}
+	if largest > 0 {
+		b.WriteString(barLegend(style, largest))
+		b.WriteString("\n")
 	}
 	b.WriteString("\n")
 
@@ -219,11 +242,11 @@ func RenderTerminal(data domain.ReportData, color bool) (string, error) {
 					if delta < 0 {
 						deltaColor = ansiRed
 					}
-					b.WriteString(fmt.Sprintf("    %-24s %12s %12s %12s\n",
+					b.WriteString(fmt.Sprintf("    %-24s %12s %12s %s\n",
 						truncate(row.ScenarioID, 24),
 						formatPercent(row.DrawdownBefore),
 						formatPercent(row.DrawdownAfter),
-						colorize(formatPercent(delta), deltaColor, color),
+						colorize(fmt.Sprintf("%12s", formatPercent(delta)), deltaColor, color),
 					))
 				}
 			}
@@ -238,16 +261,21 @@ func RenderTerminal(data domain.ReportData, color bool) (string, error) {
 		b.WriteString("\n")
 		b.WriteString(colorize("--------------------------------------------------------------------------------", ansiGray, color))
 		b.WriteString("\n")
-		b.WriteString(fmt.Sprintf("%-12s %-12s %16s %12s\n", "SYMBOL", "RESOLUTION", "VALUE USD", "LOSS SHARE"))
-		b.WriteString(fmt.Sprintf("%-12s %-12s %16s %12s\n", "------", "----------", "---------", "----------"))
+		b.WriteString(fmt.Sprintf("%-12s %-12s %16s %12s %s\n", "SYMBOL", "RESOLUTION", "VALUE USD", "LOSS SHARE", "BAR"))
+		b.WriteString(fmt.Sprintf("%-12s %-12s %16s %12s %s\n", "------", "----------", "---------", "----------", "---"))
 		for _, pos := range data.Attack.Positions {
-			b.WriteString(fmt.Sprintf("%-12s %-12s %16s %12s\n",
+			// The loss share is a fraction of the whole loss, so the scale is fixed.
+			line := fmt.Sprintf("%-12s %-12s %16s %12s %s",
 				pos.Symbol,
 				pos.Resolution,
 				pos.ValueUSD.StringFixed(2),
 				formatPercentRaw(pos.LossShare),
-			))
+				textBar(-pos.LossShare, 1, style),
+			)
+			b.WriteString(strings.TrimRight(line, " "))
+			b.WriteString("\n")
 		}
+		b.WriteString("Bars: " + style.loss + " is a loss; a full bar is 100% of the loss.\n")
 		b.WriteString("\n")
 	}
 

@@ -111,7 +111,7 @@ func TestRenderTerminal(t *testing.T) {
 
 	for _, color := range []bool{false, true} {
 		t.Run(fmt.Sprintf("color=%v", color), func(t *testing.T) {
-			out, err := RenderTerminal(data, color)
+			out, err := RenderTerminal(data, TerminalOptions{Color: color})
 			if err != nil {
 				t.Fatalf("RenderTerminal(color=%v) failed: %v", color, err)
 			}

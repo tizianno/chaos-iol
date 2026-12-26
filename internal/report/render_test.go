@@ -61,7 +61,7 @@ func reviewData() domain.ReportData {
 
 func renderBoth(t *testing.T, data domain.ReportData) (terminal, html string) {
 	t.Helper()
-	term, err := RenderTerminal(data, false)
+	term, err := RenderTerminal(data, TerminalOptions{})
 	if err != nil {
 		t.Fatalf("RenderTerminal() error = %v; want nil", err)
 	}
