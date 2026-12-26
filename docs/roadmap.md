@@ -53,12 +53,23 @@ What was done:
 
 ### 5. Hedge search from the CLI
 
-- [ ] Resolved. PR: _pending_
+- [x] Resolved. PR: [#19](https://github.com/tizianno/chaos-iol/pull/19)
 
 - An `antidote` subcommand that reads a portfolio the way `attack` does (`--file` or `--stdin`) and prints the hedge proposals. The mode, the target drawdown, the budget, and the quotes are options. It reuses the portfolio loader of `attack`.
 - It says "proposal" and never "order", and it reminds the user that any order is confirmed and placed through IOL's MCP.
 
-### 6. Compare portfolios (what-if)
+### 6. Round hedges up to whole units when quotes are given
+
+- [ ] Resolved. PR: _pending_
+
+With a quote, the optimizer rounds the trade down to whole units and simulates the executed trade. The smallest amount that reaches the target, `C*`, is almost never a whole number of units, so rounding down leaves almost every quoted candidate a hair short of the target. It becomes a partial hedge and loses to candidates that have no price, so giving a price makes the proposal worse. For example, on the `tech-heavy` sample GLD needs 13,500.12; at a quote of 185.50, 72 units bring the worst scenario to -8.05% and not -8.00%, and GLD drops out of the first three. This affects every run with quotes, over MCP and from the command line.
+
+- Try `ceil(C* / P)`, the fewest whole units that reach the target (`P` is the price of one unit in USD), when the resulting amount is within the budget and within what can be sold, and the Side-Effect Guard passes on the final, rounded portfolio.
+- If the rounded-up trade is over the budget or the sell cap, or the Guard rejects it, fall back to rounding down, which gives a partial hedge as today.
+- `ZERO_CASH_SWAP` is covered explicitly when one or both legs have a quote: the sale never goes over the sell cap and the cash never goes negative.
+- Verified with tests computed by hand, and with the existing property tests: the amounts stay within the budget and within the position sold, and the Guard runs on the rounded portfolio.
+
+### 7. Compare portfolios (what-if)
 
 - [ ] Resolved. PR: _pending_
 
@@ -68,7 +79,7 @@ What was done:
 
 ## Then: coverage, access, and release
 
-### 7. Cover every IOL asset
+### 8. Cover every IOL asset
 
 - [ ] Resolved. PR: _pending_
 
@@ -79,7 +90,7 @@ What was done:
 - An alias table maps IOL codes that differ from the original ticker (for example `GOGL` versus `GOOGL`).
 - Every new entry goes through startup validation and a resolution test. A test checks that no `D` or `C` species from the listing falls to unknown.
 
-### 8. OAuth 2.1 with PKCE (resource server)
+### 9. OAuth 2.1 with PKCE (resource server)
 
 - [ ] Resolved. PR: _pending_
 
@@ -95,14 +106,14 @@ What was done:
 - **Tests:** a fake provider with `httptest` and ephemeral keys, with no real network. Cases: missing token, malformed token, `alg: none`, bad signature, unknown key, expired token, wrong issuer or audience, missing scope, key rotation, provider down, and that the token never appears in any log.
 - **Delivery in three PRs:** (a) configuration and mode selection, (b) metadata, (c) verifier, keys, and security tests. When done, remove the demo token from the README and document how to add the connector in claude.ai.
 
-### 9. Per-user rate limits
+### 10. Per-user rate limits
 
 - [ ] Resolved. PR: _pending_
 
 - With OAuth on, a per-user request limit with an in-memory sliding window that answers `429` with `Retry-After`.
 - A global per-process cap for `token` mode.
 
-### 10. Release
+### 11. Release
 
 - [ ] Resolved. PR: _pending_
 
@@ -112,7 +123,7 @@ What was done:
 
 ## Later: extend the model
 
-### 11. Multi-trade rebalancing
+### 12. Multi-trade rebalancing
 
 - [ ] Resolved. PR: _pending_
 
@@ -124,25 +135,25 @@ Today each proposal is one purchase from one source. The extension allows severa
 - The guard always runs on the final, rounded portfolio.
 - Hand-computed tests for each rule, and property tests that the result is the same for any input order and worker count.
 
-### 12. Base currency in pesos
+### 13. Base currency in pesos
 
 - [ ] Resolved. PR: _pending_
 
 Accept `base_currency: ARS`. The engine already computes drawdowns in both currencies, so the work is choosing which one ranks the scenarios and sets the target. Hedge sizing happens in the chosen currency, with the same conversion as today. Tested with hand-computed values.
 
-### 13. Liquidity factor
+### 14. Liquidity factor
 
 - [ ] Resolved. PR: _pending_
 
 Add a `LIQUIDITY` factor (with shocks between -1 and 0) and a liquidity-crunch scenario. The haircut depends on each asset's `liquidity_score`. It is validated at startup with the rest of the data. The antidote liquidity filter stays.
 
-### 14. Per-request overrides
+### 15. Per-request overrides
 
 - [ ] Resolved. PR: _pending_
 
 An `overrides` field that lets a user correct an asset's profile for a single request. It is validated like catalog data, applies to that call only, and the report marks it as user-supplied.
 
-### 15. Separate gold factor
+### 16. Separate gold factor
 
 - [ ] Resolved. PR: _pending_
 

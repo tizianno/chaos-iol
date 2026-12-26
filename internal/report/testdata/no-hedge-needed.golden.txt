@@ -27,6 +27,9 @@ Bars: █ is a loss, ░ a gain; a full bar is 5.89%.
 --------------------------------------------------------------------------------
  HEDGE PROPOSALS (ANTIDOTE)
 --------------------------------------------------------------------------------
+Notice: Proposals are simulations, not orders and not financial advice. Nothing
+        is bought or sold here: any order is confirmed with you and placed
+        through IOL's MCP.
 Status: NO_HEDGE_NEEDED
 Note:   the worst situation we tested already stays within your loss target.
         Warning: 23% of the invested value (cash excluded) is in assets that are

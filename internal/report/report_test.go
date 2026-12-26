@@ -194,3 +194,23 @@ func TestRenderHTML(t *testing.T) {
 		t.Errorf("HTML size (%d bytes) exceeds 60,000 bytes limit", len(htmlBytes1))
 	}
 }
+
+// The hedge section always says that its proposals are simulations, whatever the
+// status, and a report with no hedge section does not carry the notice.
+// Bug it catches: a proposal read as an order.
+func TestRenderTerminal_HedgeNotice(t *testing.T) {
+	t.Parallel()
+	const first, last = "Proposals are simulations, not orders and not financial advice", "placed through IOL's MCP"
+	oneLine := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	for name, data := range map[string]domain.ReportData{"review": reviewData(), "no hedge needed": noHedgeData(), "alert": alertData()} {
+		out := oneLine(render(t, data, TerminalOptions{}))
+		if !strings.Contains(out, first) || !strings.Contains(out, last) {
+			t.Errorf("%s: the hedge section has no notice that proposals are simulations", name)
+		}
+	}
+	data := reviewData()
+	data.Antidote = nil
+	if out := oneLine(render(t, data, TerminalOptions{})); strings.Contains(out, first) {
+		t.Error("a report with no hedge section carries the hedge notice")
+	}
+}

@@ -8,7 +8,7 @@ Guide for anyone who writes code in this repository, human or AI. It holds the i
 
 It runs next to InvertirOnline's (IOL) official MCP server. An AI assistant reads the portfolio from IOL's MCP and passes it to `chaos-iol`. Only after the user confirms does the assistant place an order through IOL's MCP. `chaos-iol` itself never moves money.
 
-Two ways to run it: over `stdio` for a local MCP host, and over Streamable HTTP for a remote host such as claude.ai (deployed with the `Dockerfile`). The CLI (`attack` with `--fixture`, `--file` or `--stdin`, `scenarios`, `version`) works offline.
+Two ways to run it: over `stdio` for a local MCP host, and over Streamable HTTP for a remote host such as claude.ai (deployed with the `Dockerfile`). The CLI (`attack` and `antidote` with `--fixture`, `--file` or `--stdin`, `scenarios`, `version`) works offline.
 
 ## 2. Hard rules (never break)
 
