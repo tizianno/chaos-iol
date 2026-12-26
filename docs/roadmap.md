@@ -31,21 +31,17 @@ Improvements we plan to add, in priority order. Each one has a short note on how
 
 ### 3. Calibration follow-ups
 
-- [ ] Resolved. PR: _pending_ (in progress: [#17](https://github.com/tizianno/chaos-iol/pull/17))
+- [x] Resolved. PR: [#17](https://github.com/tizianno/chaos-iol/pull/17)
 
-What the first calibration left open. Recorded in `docs/calibration/2026-12-21.md`.
+What the first calibration left open. The decisions and their numbers are in `docs/calibration/2026-12-21.md`.
 
-Done in #17:
+What was done:
 
 - CEDEARs: the regression cannot separate `US_TECH` from `US_BROAD`, so the catalog adopts their total market beta, split in the proportion it already had. Seven CEDEARs pass the checks (stability across windows and R2 out of sample); NVDA, AAPL, BRKB, KO, XLP, and XLE keep their values.
 - Gold: GLD has a documented override of its `COMMODITIES` beta (0.20), because the factors do not explain it.
 - Alert thresholds: unchanged. A sensitivity analysis on four portfolio archetypes found two narrow margins, which are written down in the record.
-- The Argentine shares other than YPFD keep their catalog betas, as a recorded decision.
-
-Still open:
-
-- The tool proposes the full YPFD row, while the adopted one comes from a restricted regression (no `US_BROAD`, `FX_CCL` fixed at 1). The specification should be explicit in `tools/calibrate`, so that a run reproduces it.
-- A separate gold factor. It would change the factor list, the scenarios, the validation, and the tests, so it waits until the override proves too limited.
+- The Argentine shares other than YPFD keep their catalog betas, as a recorded decision: their `AR_SOVEREIGN` betas are unstable between windows.
+- The tool reproduces the adopted YPFD row. It regresses Argentine shares on `AR_SOVEREIGN` (and `COMMODITIES` for YPFD) with `FX_CCL` fixed at 1, and a run on the first run's data gives the catalog row exactly.
 
 ### 4. CLI and terminal
 
@@ -60,7 +56,7 @@ Still open:
 - [ ] Resolved. PR: _pending_
 
 - The engine and the optimizer stop returning English sentences. They return codes with parameters (warnings, side effects, reasons), and the report and the tool output turn them into text.
-- Nothing is translated here. English stays the only language and the output does not change, so this is a safe refactor that the translations (item 15) build on.
+- Nothing is translated here. English stays the only language and the output does not change, so this is a safe refactor that the translations (item 16) build on.
 - A test checks that every code has a text and that no internal code leaks into the output.
 
 ### 6. Compare portfolios (what-if)
@@ -147,7 +143,16 @@ Add a `LIQUIDITY` factor (with shocks between -1 and 0) and a liquidity-crunch s
 
 An `overrides` field that lets a user correct an asset's profile for a single request. It is validated like catalog data, applies to that call only, and the report marks it as user-supplied.
 
-### 15. Reports in several languages
+### 15. Separate gold factor
+
+- [ ] Resolved. PR: _pending_
+
+In the first calibration GLD was barely explained by the six factors (R2 of about 0), so it has a documented override of its `COMMODITIES` beta. A gold factor would let the scenarios say what gold does, for example in a flight to safety, instead of leaving it to a commodity beta.
+
+- It changes the factor list, the scenarios, the startup validation, the tests, and the contract that clients see, so it waits until the override proves too limited.
+- It needs its own measured episodes, with source and period, like the other scenarios.
+
+### 16. Reports in several languages
 
 - [ ] Resolved. PR: _pending_
 
