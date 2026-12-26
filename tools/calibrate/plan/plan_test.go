@@ -92,9 +92,13 @@ func TestRegressorMasks(t *testing.T) {
 			}
 		}
 		if tg.Class == domain.ClassEquityAR {
-			for _, f := range []domain.RiskFactor{domain.FactorARSovereign, domain.FactorFXCCL} {
-				if !slices.Contains(tg.Regressors, f) {
-					t.Errorf("%s: Argentine share does not regress on %s", tg.Symbol, f)
+			if !slices.Contains(tg.Regressors, domain.FactorARSovereign) {
+				t.Errorf("%s: Argentine share does not regress on AR_SOVEREIGN", tg.Symbol)
+			}
+			// FX_CCL is fixed at 1 and US_BROAD is left out: neither is estimated.
+			for _, f := range []domain.RiskFactor{domain.FactorFXCCL, domain.FactorUSBroad} {
+				if slices.Contains(tg.Regressors, f) {
+					t.Errorf("%s: Argentine share regresses on %s", tg.Symbol, f)
 				}
 			}
 		}
@@ -189,6 +193,11 @@ func TestBetas(t *testing.T) {
 		Native:     domain.USD,
 		Regressors: []domain.RiskFactor{domain.FactorUSTech, domain.FactorUSBroad},
 	}
+	// The way Argentine shares are planned: FX_CCL is not estimated.
+	pesoFixed := Target{
+		Native:     domain.ARS,
+		Regressors: []domain.RiskFactor{domain.FactorARSovereign, domain.FactorCommodities},
+	}
 	tests := []struct {
 		name        string
 		target      Target
@@ -201,6 +210,12 @@ func TestBetas(t *testing.T) {
 			target: ars,
 			coef:   map[domain.RiskFactor]float64{domain.FactorARSovereign: 0.4, domain.FactorFXCCL: -0.3},
 			want:   map[domain.RiskFactor]float64{domain.FactorARSovereign: 0.4, domain.FactorFXCCL: 0.7},
+		},
+		{
+			name:   "peso share without an FX regressor follows the CCL one for one",
+			target: pesoFixed,
+			coef:   map[domain.RiskFactor]float64{domain.FactorARSovereign: 1.46, domain.FactorCommodities: 0.81},
+			want:   map[domain.RiskFactor]float64{domain.FactorARSovereign: 1.46, domain.FactorCommodities: 0.81, domain.FactorFXCCL: 1},
 		},
 		{
 			name:   "dollar asset has FX forced to zero",
@@ -314,5 +329,33 @@ func TestLecapMaturity(t *testing.T) {
 				t.Errorf("LecapMaturity(%q) = %v; want %v", tt.symbol, got, tt.want)
 			}
 		})
+	}
+}
+
+// Bug it catches: a peso share proposed with an FX pass-through other than 1,
+// which would show a gain in dollars from a devaluation alone. The shares the
+// plan sends to a regression get a pass-through of exactly 1, whatever the data.
+func TestArgentineSharesHaveAFixedPassThrough(t *testing.T) {
+	t.Parallel()
+	n := 0
+	for _, tg := range Build(loadAssets(t)) {
+		if tg.Class != domain.ClassEquityAR || tg.Method != MethodRegression {
+			continue
+		}
+		n++
+		coef := map[domain.RiskFactor]float64{}
+		for _, f := range tg.Regressors {
+			coef[f] = 0.5
+		}
+		betas, clamped := tg.Betas(coef)
+		if got := betas[domain.FactorFXCCL]; got != 1 || len(clamped) != 0 {
+			t.Errorf("%s: FX_CCL = %v, clamped %v; want 1 and none", tg.Symbol, got, clamped)
+		}
+		if _, has := betas[domain.FactorUSBroad]; has {
+			t.Errorf("%s: has a US_BROAD beta %v; want none", tg.Symbol, betas)
+		}
+	}
+	if n == 0 {
+		t.Fatal("no Argentine share is planned for regression")
 	}
 }

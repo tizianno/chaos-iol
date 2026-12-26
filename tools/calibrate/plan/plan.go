@@ -134,9 +134,14 @@ func cedearTarget(t Target) Target {
 }
 
 // argentineEquityTarget handles Argentine shares. They are regressed through
-// their US-listed ADR, in dollars, which avoids the peso inflation noise. The
-// ADR has a regression on the CCL too, and Betas turns that coefficient into
-// the pass-through the engine uses.
+// their US-listed ADR, in dollars, which avoids the peso inflation noise, on
+// AR_SOVEREIGN and, for an oil company, on COMMODITIES.
+//
+// FX_CCL and US_BROAD are not regressors. The pass-through of a peso share is
+// fixed at 1 (see Betas): in the first calibration the coefficient of an ADR on
+// the CCL could not be told from 0, and a pass-through above 1 would show a gain
+// in dollars from a devaluation alone. Adding US_BROAD did not clearly improve
+// R2 out of sample. The record is in docs/calibration/2026-12-21.md.
 func argentineEquityTarget(t Target) Target {
 	adr, ok := adrTicker(t.Symbol)
 	if !ok {
@@ -144,11 +149,12 @@ func argentineEquityTarget(t Target) Target {
 		return t
 	}
 	t.Method, t.Ticker = MethodRegression, adr
-	factors := []domain.RiskFactor{domain.FactorUSBroad, domain.FactorARSovereign, domain.FactorFXCCL}
+	factors := []domain.RiskFactor{domain.FactorARSovereign}
 	if t.Symbol == "YPFD" {
 		factors = append(factors, domain.FactorCommodities)
 	}
 	t.Regressors = inFactorOrder(factors)
+	t.Note = "peso share through its ADR, with FX_CCL fixed at 1"
 	return t
 }
 
