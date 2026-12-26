@@ -52,7 +52,7 @@ func findReal(t *testing.T, opt *Optimizer, p domain.Portfolio, mode domain.Mode
 	return got
 }
 
-// The demo: six tech tickers lose 22.65% in a tech crash. Gold, paid with new
+// The demo: six tech tickers lose 19.00% in a tech crash. Gold, paid with new
 // money, brings the crash to -8%. The proposals that were meant to hedge the
 // peso never get through: at the size needed they break the devaluation
 // scenario.
@@ -220,5 +220,45 @@ func TestFind_NoHedgeNeededWarnsWhenMostOfTheInvestmentIsUnmeasured(t *testing.T
 	got = findReal(t, opt, p, domain.ModeCashInjection, nil)
 	if got.Status != domain.StatusNoHedgeNeeded || strings.Contains(got.Reason, "Warning") {
 		t.Errorf("Find(balanced) = %s, %q; want NO_HEDGE_NEEDED with no warning", got.Status, got.Reason)
+	}
+}
+
+// The numbers of the README, computed by hand on the tech-heavy fixture
+// (V0 = 10000, tau = -0.08). In us_tech_crash (US_TECH -18%, US_BROAD -9%,
+// COMMODITIES +3%) the six tickers lose 1900.26 (see the engine test), GLD
+// returns 0.2 * 0.03 + 0.05 * (-0.09) = +0.0015, and NVDA returns
+// 1.45 * (-0.18) + 0.25 * (-0.09) = -0.2835.
+//
+// CASH_INJECTION: (-1900.26 + 0.0015 C) / (10000 + C) = -0.08 gives
+// C = (1900.26 - 800) / (0.08 + 0.0015) = 1100.26 / 0.0815 = 13500.1227.
+//
+// ZERO_CASH_SWAP: the cap is 50% of NVDA, 1000 or 5 of its 10 units. Selling
+// them for GLD gains 1000 * (0.2835 + 0.0015) = 285, so the loss goes from
+// 1900.26 to 1615.26: -0.161526, and the swap is partial.
+func TestFind_TechHeavyReadmeNumbersByHand(t *testing.T) {
+	t.Parallel()
+
+	opt, p, _ := realOptimizer(t, "tech-heavy")
+	injection := findReal(t, opt, p, domain.ModeCashInjection, nil)
+	if len(injection.Proposals) == 0 || injection.Proposals[0].Antidote != "GLD" {
+		t.Fatalf("Find(injection) = %+v; want GLD first", injection.Proposals)
+	}
+	amount, _ := injection.Proposals[0].AmountUSD.Float64()
+	if math.Abs(amount-13500.1227) > 0.01 {
+		t.Errorf("GLD capital = %v; want 13500.12, hand-computed 1100.26 / 0.0815", injection.Proposals[0].AmountUSD)
+	}
+
+	swap := findReal(t, opt, p, domain.ModeZeroCashSwap, nil)
+	if len(swap.Proposals) == 0 {
+		t.Fatal("Find(swap) has no proposals")
+	}
+	first := swap.Proposals[0]
+	if first.Antidote != "GLD" || first.SourceSymbol != "NVDA" || !first.Partial || !first.SellQuantity.Equal(decimal.NewFromInt(5)) {
+		t.Errorf("Find(swap) first = %s from %s, partial %v, sells %s; want a partial swap of 5 NVDA into GLD", first.Antidote, first.SourceSymbol, first.Partial, first.SellQuantity)
+	}
+	for _, row := range first.Matrix {
+		if row.ScenarioID == first.TargetScenarioID && math.Abs(row.DrawdownAfter-(-0.161526)) > 1e-6 {
+			t.Errorf("swap brings %s to %v; want -0.161526, hand-computed", row.ScenarioID, row.DrawdownAfter)
+		}
 	}
 }
