@@ -40,6 +40,15 @@ To analyze your own portfolio, give it as JSON in the format of [`examples/tech-
 cat my-portfolio.json | ./bin/chaos-iol attack --stdin
 ```
 
+To see the hedges for a portfolio, use `antidote`. It prints proposals only: nothing is bought or sold, and any order is confirmed with you and placed through IOL's MCP.
+
+```bash
+./bin/chaos-iol antidote --file my-portfolio.json --mode CASH_INJECTION
+./bin/chaos-iol antidote --file my-portfolio.json --mode ZERO_CASH_SWAP --target -0.10 --budget 2000 --quote GLD=185.50:USD
+```
+
+`--mode` is required (`CASH_INJECTION` adds new money, `ZERO_CASH_SWAP` moves value you already hold). `--target` is the loss the worst scenario must reach, a fraction between -1 and 0 (default -0.08). `--budget` is the most to spend in USD: without it there is no cap, and `--budget 0` is a cap of zero. `--quote SYMBOL=PRICE:CURRENCY` gives the price of one unit, in ARS or USD, so that the proposal can round to whole units; repeat the flag or separate quotes with commas. `--json` prints the same result as the `find_antidote` tool. A portfolio that needs no hedge, or has no viable one, is an answer and exits with `0`.
+
 Other options of `attack`: `--scenarios us_tech_crash,fx_jump_25` runs only those scenarios (the ids come from `chaos-iol scenarios`, and `scenarios --json` prints them with their shocks), and `--json` prints the result as JSON. The terminal report draws a bar next to each scenario and each position: a block for a loss and a lighter block for a gain, with the signed number beside it. Color turns on by itself on a terminal. `--no-color`, a `NO_COLOR` variable, or `TERM=dumb` turn it off. The bars use `#` and `+` with `--ascii`, with `TERM=dumb`, or when the locale is not UTF-8.
 
 ### 2. Run it as a local MCP server (`stdio`): recommended for real portfolios
