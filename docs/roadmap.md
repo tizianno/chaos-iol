@@ -53,7 +53,7 @@ What was done:
 
 ### 5. Hedge search from the CLI
 
-- [ ] Resolved. PR: _pending_
+- [x] Resolved. PR: [#19](https://github.com/tizianno/chaos-iol/pull/19)
 
 - An `antidote` subcommand that reads a portfolio the way `attack` does (`--file` or `--stdin`) and prints the hedge proposals. The mode, the target drawdown, the budget, and the quotes are options. It reuses the portfolio loader of `attack`.
 - It says "proposal" and never "order", and it reminds the user that any order is confirmed and placed through IOL's MCP.
