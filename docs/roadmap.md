@@ -56,7 +56,7 @@ What was done:
 - [ ] Resolved. PR: _pending_
 
 - The engine and the optimizer stop returning English sentences. They return codes with parameters (warnings, side effects, reasons), and the report and the tool output turn them into text.
-- Nothing is translated here. English stays the only language and the output does not change, so this is a safe refactor that the translations (item 16) build on.
+- English stays the only language and the output does not change, so this is a safe refactor.
 - A test checks that every code has a text and that no internal code leaks into the output.
 
 ### 6. Compare portfolios (what-if)
@@ -151,11 +151,3 @@ In the first calibration GLD was barely explained by the six factors (R2 of abou
 
 - It changes the factor list, the scenarios, the startup validation, the tests, and the contract that clients see, so it waits until the override proves too limited.
 - It needs its own measured episodes, with source and period, like the other scenarios.
-
-### 16. Reports in several languages
-
-- [ ] Resolved. PR: _pending_
-
-- Texts move to an embedded message catalog per language (Spanish, English, Portuguese), on top of the codes from item 5. It waits until the codes and the tool texts stop changing.
-- Scenario names and descriptions are stored per language in the data file.
-- An optional `language` input selects the language. A test checks that every key exists in every language and that no internal code leaks into the output.
