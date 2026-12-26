@@ -124,3 +124,14 @@ func TestGolden_Reports(t *testing.T) {
 		})
 	}
 }
+
+// The ASCII report is what a terminal without UTF-8 gets: the same text with #
+// and + for the bars.
+func TestGolden_TerminalASCII(t *testing.T) {
+	t.Parallel()
+	out, err := RenderTerminal(reviewData(), TerminalOptions{ASCII: true})
+	if err != nil {
+		t.Fatalf("RenderTerminal(ascii) error = %v; want nil", err)
+	}
+	assertGolden(t, "review.ascii.golden.txt", []byte(out))
+}

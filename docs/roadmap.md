@@ -45,19 +45,18 @@ What was done:
 
 ### 4. CLI and terminal
 
-- [ ] Resolved. PR: _pending_
+- [x] Resolved. PR: [#18](https://github.com/tizianno/chaos-iol/pull/18)
 
-- `NO_COLOR`, terminal detection, and a `--no-color` option.
-- Proportional bars in the terminal report, with an ASCII fallback.
+- Color on a terminal by itself, with `NO_COLOR`, `TERM=dumb`, and a `--no-color` option to turn it off.
+- Proportional bars next to each scenario and each position in the terminal report, with an ASCII fallback (`--ascii`, `TERM=dumb`, or a locale that is not UTF-8). A loss and a gain differ by character and by the signed number, not only by color.
 - `attack --scenarios a,b`, `scenarios --json`, and `attack --file` or `--stdin` to analyze your own portfolio without an assistant.
 
-### 5. Structured messages
+### 5. Hedge search from the CLI
 
 - [ ] Resolved. PR: _pending_
 
-- The engine and the optimizer stop returning English sentences. They return codes with parameters (warnings, side effects, reasons), and the report and the tool output turn them into text.
-- English stays the only language and the output does not change, so this is a safe refactor.
-- A test checks that every code has a text and that no internal code leaks into the output.
+- An `antidote` subcommand that reads a portfolio the way `attack` does (`--file` or `--stdin`) and prints the hedge proposals. The mode, the target drawdown, the budget, and the quotes are options. It reuses the portfolio loader of `attack`.
+- It says "proposal" and never "order", and it reminds the user that any order is confirmed and placed through IOL's MCP.
 
 ### 6. Compare portfolios (what-if)
 

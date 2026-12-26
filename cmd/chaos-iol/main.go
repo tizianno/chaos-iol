@@ -159,10 +159,17 @@ func parseLogLevel(v string) (slog.Level, error) {
 	}
 }
 
-// runScenarios prints the scenario ids and names in catalog order.
+// runScenarios prints the scenario ids and names in catalog order, or with
+// --json the whole list with its shocks, the same JSON as list_chaos_scenarios.
 func runScenarios(args []string, stdout, stderr io.Writer) int {
-	if len(args) > 0 {
-		fmt.Fprintf(stderr, "chaos-iol scenarios: unexpected argument %q\n", args[0])
+	fs := flag.NewFlagSet("chaos-iol scenarios", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	asJSON := fs.Bool("json", false, "print the scenarios with their shocks as JSON")
+	if err := fs.Parse(args); err != nil {
+		return exitUsage
+	}
+	if fs.NArg() > 0 {
+		fmt.Fprintf(stderr, "chaos-iol scenarios: unexpected argument %q\n", fs.Arg(0))
 		return exitUsage
 	}
 	cat, err := catalog.Load()
@@ -170,15 +177,49 @@ func runScenarios(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "chaos-iol scenarios: load catalog: %v\n", err)
 		return exitRuntime
 	}
-	for _, sc := range cat.Scenarios() {
+	scenarios := cat.Scenarios()
+	if *asJSON {
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		if err = enc.Encode(domain.ScenarioList{SchemaVersion: domain.SchemaVersion, Scenarios: scenarios}); err != nil {
+			fmt.Fprintf(stderr, "chaos-iol scenarios: encode: %v\n", err)
+			return exitRuntime
+		}
+		return exitOK
+	}
+	for _, sc := range scenarios {
 		fmt.Fprintf(stdout, "%s\t%s\n", sc.ID, sc.Name)
 	}
 	return exitOK
 }
 
+// parseScenarioIDs reads the value of --scenarios: ids separated by commas.
+// Spaces around an id are ignored. An empty id is an error, so a stray comma
+// is not silently dropped.
+func parseScenarioIDs(value string) ([]string, error) {
+	parts := strings.Split(value, ",")
+	ids := make([]string, 0, len(parts))
+	for _, part := range parts {
+		id := strings.TrimSpace(part)
+		if id == "" {
+			return nil, fmt.Errorf("--scenarios %q has an empty id", value)
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
+}
+
 // runAttack stress-tests one synthetic fixture and prints the result.
 // It runs no hedge search, so it never needs a hedge mode.
 func runAttack(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+	file, isFile := stdout.(*os.File)
+	return attack(ctx, args, os.Stdin, stdout, stderr, isFile && isTerminal(file))
+}
+
+// attack is runAttack with the standard input and the terminal check given by
+// the caller, so a test can feed a portfolio and say whether the output is a
+// terminal.
+func attack(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer, isTTY bool) int {
 	cfg, cfgErr := defaultConfig(os.Getenv)
 	if cfgErr != nil {
 		fmt.Fprintf(stderr, "chaos-iol attack: %v\n", cfgErr)
@@ -188,7 +229,12 @@ func runAttack(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	fs.SetOutput(stderr)
 	registerConfig(fs, &cfg)
 	fixture := fs.String("fixture", "", "synthetic portfolio name")
+	file := fs.String("file", "", "path of a portfolio in JSON (the format of examples/tech-heavy.json)")
+	useStdin := fs.Bool("stdin", false, "read a portfolio in JSON from the standard input")
 	asJSON := fs.Bool("json", false, "print the attack result as JSON")
+	scenarioList := fs.String("scenarios", "", "comma-separated scenario ids to run (default: all; see the scenarios command)")
+	noColor := fs.Bool("no-color", false, "never use color (also off when NO_COLOR is set, TERM is dumb, or the output is not a terminal)")
+	ascii := fs.Bool("ascii", false, "draw the bars with # and + (automatic when TERM is dumb or the locale is not UTF-8)")
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
 	}
@@ -200,14 +246,9 @@ func runAttack(ctx context.Context, args []string, stdout, stderr io.Writer) int
 		fmt.Fprintf(stderr, "chaos-iol attack: unexpected argument %q\n", fs.Arg(0))
 		return exitUsage
 	}
-	if *fixture == "" {
-		fmt.Fprintln(stderr, "chaos-iol attack: --fixture is required")
-		return exitUsage
-	}
-	raw, ok := fixtures.Get(*fixture)
-	if !ok {
-		fmt.Fprintf(stderr, "chaos-iol attack: unknown fixture %q; available: %s\n",
-			*fixture, strings.Join(fixtures.Names(), ", "))
+	raw, err := loadPortfolio(*fixture, *file, *useStdin, stdin)
+	if err != nil {
+		fmt.Fprintf(stderr, "chaos-iol attack: %v\n", err)
 		return exitUsage
 	}
 	p, err := domain.NewPortfolio(raw)
@@ -215,7 +256,17 @@ func runAttack(ctx context.Context, args []string, stdout, stderr io.Writer) int
 		fmt.Fprintf(stderr, "chaos-iol attack: %v\n", err)
 		return exitUsage
 	}
-	req, err := domain.NewAttackRequest(domain.AttackRequest{})
+	var ids []string
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "scenarios" {
+			ids, err = parseScenarioIDs(*scenarioList)
+		}
+	})
+	if err != nil {
+		fmt.Fprintf(stderr, "chaos-iol attack: %v\n", err)
+		return exitUsage
+	}
+	req, err := domain.NewAttackRequest(domain.AttackRequest{ScenarioIDs: ids})
 	if err != nil {
 		fmt.Fprintf(stderr, "chaos-iol attack: %v\n", err)
 		return exitUsage
@@ -229,6 +280,10 @@ func runAttack(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	}
 	eng := engine.New(cat.Scenarios(), cat, cfg.Timeout, cfg.Workers, logger)
 	res, err := eng.Run(ctx, p, req)
+	if errors.Is(err, domain.ErrUnknownScenario) {
+		fmt.Fprintf(stderr, "chaos-iol attack: %v; available: %s\n", err, scenarioIDs(cat.Scenarios()))
+		return exitUsage
+	}
 	if err != nil {
 		logger.Error("run attack", "error", err)
 		return exitRuntime
@@ -243,7 +298,8 @@ func runAttack(ctx context.Context, args []string, stdout, stderr io.Writer) int
 		}
 		return exitOK
 	}
-	text, err := report.RenderTerminal(domain.ReportData{Attack: res}, false)
+	opts := terminalOptions(isTTY, os.Getenv, *noColor, *ascii)
+	text, err := report.RenderTerminal(domain.ReportData{Attack: res}, opts)
 	if err != nil {
 		logger.Error("render terminal report", "error", err)
 		return exitRuntime
@@ -429,4 +485,41 @@ func serveHTTP(ctx context.Context, server *mcpserver.Server, addr, token string
 
 func newLogger(w io.Writer, level slog.Level) *slog.Logger {
 	return slog.New(slog.NewTextHandler(w, &slog.HandlerOptions{Level: level}))
+}
+
+// scenarioIDs lists the ids of the scenarios, in catalog order, for an error
+// message.
+func scenarioIDs(scenarios []domain.Scenario) string {
+	ids := make([]string, len(scenarios))
+	for i, sc := range scenarios {
+		ids[i] = sc.ID
+	}
+	return strings.Join(ids, ", ")
+}
+
+// loadPortfolio returns the portfolio from the one source the user named: a
+// synthetic fixture, a file, or the standard input. Naming none or several is an
+// error.
+func loadPortfolio(fixture, file string, useStdin bool, stdin io.Reader) (domain.RawPortfolio, error) {
+	named := 0
+	for _, set := range []bool{fixture != "", file != "", useStdin} {
+		if set {
+			named++
+		}
+	}
+	switch {
+	case named == 0:
+		return domain.RawPortfolio{}, errors.New("one of --fixture, --file or --stdin is required")
+	case named > 1:
+		return domain.RawPortfolio{}, errors.New("use only one of --fixture, --file and --stdin")
+	case file != "":
+		return readPortfolioFile(file)
+	case useStdin:
+		return readPortfolio(stdin)
+	}
+	raw, ok := fixtures.Get(fixture)
+	if !ok {
+		return domain.RawPortfolio{}, fmt.Errorf("unknown fixture %q; available: %s", fixture, strings.Join(fixtures.Names(), ", "))
+	}
+	return raw, nil
 }

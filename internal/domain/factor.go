@@ -102,6 +102,13 @@ type Scenario struct {
 	Shocks      map[RiskFactor]float64 `json:"shocks"`
 }
 
+// ScenarioList is the output of the scenario listing. The MCP tool and the
+// command line print the same JSON, so they share this type.
+type ScenarioList struct {
+	SchemaVersion string     `json:"schema_version"`
+	Scenarios     []Scenario `json:"scenarios"`
+}
+
 // AntidoteDef is one entry of the curated hedge universe.
 type AntidoteDef struct {
 	Symbol            string       `json:"symbol"`

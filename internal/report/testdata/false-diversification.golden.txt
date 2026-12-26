@@ -18,10 +18,11 @@ FDI Ratio:            0.5354
 --------------------------------------------------------------------------------
  MACRO SCENARIOS STRESS TEST (Worst to Best)
 --------------------------------------------------------------------------------
-LEVEL      SCENARIO                               DRAWDOWN         IMPACT USD
------      --------                               --------         ----------
-[CRITICAL] US tech sell-off (-18%)                 -22.65%         -$2,265.03
-[OK]       CCL jump (+25%)                          +0.00%              $0.00
+LEVEL      SCENARIO                      BAR          DRAWDOWN       IMPACT USD
+-----      --------                      ---          --------       ----------
+[CRITICAL] US tech sell-off (-18%)       ████████████  -22.65%       -$2,265.03
+[OK]       CCL jump (+25%)                              +0.00%            $0.00
+Bars: █ is a loss, ░ a gain; a full bar is 22.65%.
 
 --------------------------------------------------------------------------------
  HEDGE PROPOSALS (ANTIDOTE)
@@ -53,10 +54,11 @@ Proposal #2: Buy XLP via position (Source: NVDA)
 --------------------------------------------------------------------------------
  PORTFOLIO POSITIONS & LOSS ATTRIBUTION
 --------------------------------------------------------------------------------
-SYMBOL       RESOLUTION          VALUE USD   LOSS SHARE
-------       ----------          ---------   ----------
+SYMBOL       RESOLUTION          VALUE USD   LOSS SHARE BAR
+------       ----------          ---------   ---------- ---
 MYTECH       fallback              1500.00        0.00%
-NVDA         catalog               2000.00      100.00%
+NVDA         catalog               2000.00      100.00% ████████████
+Bars: █ is a loss; a full bar is 100% of the loss.
 
 --------------------------------------------------------------------------------
  WARNINGS & ASSUMPTIONS

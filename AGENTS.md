@@ -8,7 +8,7 @@ Guide for anyone who writes code in this repository, human or AI. It holds the i
 
 It runs next to InvertirOnline's (IOL) official MCP server. An AI assistant reads the portfolio from IOL's MCP and passes it to `chaos-iol`. Only after the user confirms does the assistant place an order through IOL's MCP. `chaos-iol` itself never moves money.
 
-Two ways to run it: over `stdio` for a local MCP host, and over Streamable HTTP for a remote host such as claude.ai (deployed with the `Dockerfile`). The CLI (`attack --fixture`, `scenarios`, `version`) works offline.
+Two ways to run it: over `stdio` for a local MCP host, and over Streamable HTTP for a remote host such as claude.ai (deployed with the `Dockerfile`). The CLI (`attack` with `--fixture`, `--file` or `--stdin`, `scenarios`, `version`) works offline.
 
 ## 2. Hard rules (never break)
 
@@ -106,7 +106,7 @@ The HTML report is read by people with no finance background. It is one self-con
 * **A proposal never hides its limits.** Always show `partial` (and the loss it does reach), `quantity_requires_quote` ("needs a quote", never `0`), the price used, the cash left over, and the trade-offs that get worse. A proposal larger than the whole portfolio says so.
 * **Colors follow the data**, and a text label always carries the meaning: a delta below zero is red and above zero is green, and `heuristic` and `fallback` assets use the warn style.
 * **Money.** The sign goes before the symbol (`-$2,265.03`), USD uses `$`, and ARS is written `ARS 3,990,982.86`, so the two are never confused. Proposals are numbered from 1.
-* **Structure.** A `<header>`, a `<main>`, one `<h1>` and an `<h2>` per section, `<th scope="col">` in every table, and a `<title>`, `<desc>`, and table equivalent for every chart. The terminal report fits 80 columns.
+* **Structure.** A `<header>`, a `<main>`, one `<h1>` and an `<h2>` per section, `<th scope="col">` in every table, and a `<title>`, `<desc>`, and table equivalent for every chart. The terminal report fits 80 columns. Its bars say loss or gain by their character (a block or `#` for a loss, a lighter block or `+` for a gain) with the signed number beside them, so color is never the only signal. The `report` package reads no environment: `cmd` decides color and ASCII from the terminal, `NO_COLOR`, `TERM`, and the locale, and passes them as `TerminalOptions`.
 * **Files.** The writer opens the report directory with `os.OpenRoot` and does every operation through it, with `O_EXCL` and `0600`; `--force` writes a temp file and swaps it with `root.Rename`. A symlink out of the directory is never followed.
 
 ## 10. Tests and the gate

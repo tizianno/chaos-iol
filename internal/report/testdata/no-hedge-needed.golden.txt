@@ -17,11 +17,12 @@ FDI Ratio:            0.0900
 --------------------------------------------------------------------------------
  MACRO SCENARIOS STRESS TEST (Worst to Best)
 --------------------------------------------------------------------------------
-LEVEL      SCENARIO                               DRAWDOWN         IMPACT USD
------      --------                               --------         ----------
-[WARN]     CCL jump (+25%)                          -5.89%         -$1,095.38
-[OK]       US tech sell-off (-18%)                  -0.82%           -$151.81
-[OK]       FX compression with positive ...         +4.02%            $746.85
+LEVEL      SCENARIO                      BAR          DRAWDOWN       IMPACT USD
+-----      --------                      ---          --------       ----------
+[WARN]     CCL jump (+25%)               ████████████   -5.89%       -$1,095.38
+[OK]       US tech sell-off (-18%)       ██             -0.82%         -$151.81
+[OK]       FX compression with positi... ░░░░░░░░       +4.02%          $746.85
+Bars: █ is a loss, ░ a gain; a full bar is 5.89%.
 
 --------------------------------------------------------------------------------
  HEDGE PROPOSALS (ANTIDOTE)
@@ -34,12 +35,13 @@ Note:   the worst situation we tested already stays within your loss target.
 --------------------------------------------------------------------------------
  PORTFOLIO POSITIONS & LOSS ATTRIBUTION
 --------------------------------------------------------------------------------
-SYMBOL       RESOLUTION          VALUE USD   LOSS SHARE
-------       ----------          ---------   ----------
-CASH_ARS     catalog               5476.90      100.00%
+SYMBOL       RESOLUTION          VALUE USD   LOSS SHARE BAR
+------       ----------          ---------   ---------- ---
+CASH_ARS     catalog               5476.90      100.00% ████████████
 CASH_USD     catalog              10000.00        0.00%
 IBITD        fallback               991.20        0.00%
 XLED         heuristic              471.45        0.00%
+Bars: █ is a loss; a full bar is 100% of the loss.
 
 --------------------------------------------------------------------------------
  WARNINGS & ASSUMPTIONS

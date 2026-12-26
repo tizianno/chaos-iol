@@ -1,0 +1,74 @@
+================================================================================
+ CHAOS-IOL: PORTFOLIO FINANCIAL STRESS TEST REPORT
+================================================================================
+FX CCL Rate: 1762.00 ARS/USD | Base Currency: USD | Schema: v1
+Worst Scenario: [CRITICAL] US tech sell-off (-18%) (us_tech_crash)
+  Drawdown: -22.65% | Impact: -$2,265.03
+
+--------------------------------------------------------------------------------
+ CONCENTRATION & FALSE DIVERSIFICATION DIAGNOSIS
+--------------------------------------------------------------------------------
+Dominant Risk Factor: US_TECH
+Ticker HHI:           0.1700
+Factor HHI:           0.7100
+FDI Ratio:            0.5400
+[OK] No false diversification detected.
+
+--------------------------------------------------------------------------------
+ MACRO SCENARIOS STRESS TEST (Worst to Best)
+--------------------------------------------------------------------------------
+LEVEL      SCENARIO                      BAR          DRAWDOWN       IMPACT USD
+-----      --------                      ---          --------       ----------
+[CRITICAL] US tech sell-off (-18%)       ############  -22.65%       -$2,265.03
+[OK]       CCL jump (+25%)                              +0.00%            $0.00
+Bars: # is a loss, + a gain; a full bar is 22.65%.
+
+--------------------------------------------------------------------------------
+ HEDGE PROPOSALS (ANTIDOTE)
+--------------------------------------------------------------------------------
+Status: PROPOSALS
+
+Proposal #1: Buy GLD via cash (Source: CASH_USD)
+  Amount:          $500.00 (ARS 881,000.00)
+  Quantity:        needs a quote (only the amount is known)
+  Target scenario: us_tech_crash
+  [PARTIAL] This option does not bring the loss down to the target. In US tech
+            sell-off (-18%), the change would be -21.50%.
+  Side effects: CCL jump (+25%): the change in your portfolio goes from +0.00%
+                to -0.30%
+  Before vs After Drawdowns:
+    SCENARIO                       BEFORE        AFTER        DELTA
+    --------                       ------        -----        -----
+    us_tech_crash                 -22.65%      -21.50%       +1.15%
+    fx_jump_25                     +0.00%       -0.30%       -0.30%
+
+Proposal #2: Buy XLP via position (Source: NVDA)
+  Amount:          $1,200.50 (ARS 2,115,000.00)
+  Sell:            5 units of NVDA at $200.00 per unit
+  Quantity:        12 units
+  Quote used:      $99.50 per unit
+  Left as cash:    $6.50
+  Target scenario: us_tech_crash
+
+--------------------------------------------------------------------------------
+ PORTFOLIO POSITIONS & LOSS ATTRIBUTION
+--------------------------------------------------------------------------------
+SYMBOL       RESOLUTION          VALUE USD   LOSS SHARE BAR
+------       ----------          ---------   ---------- ---
+MYTECH       fallback              1500.00        0.00%
+NVDA         catalog               2000.00      100.00% ############
+Bars: # is a loss; a full bar is 100% of the loss.
+
+--------------------------------------------------------------------------------
+ WARNINGS & ASSUMPTIONS
+--------------------------------------------------------------------------------
+  [WARN] MYTECH is not in the catalog and no naming rule matched: it is treated
+         as having no exposure to any risk factor, so its risk is not measured
+         by this stress test at all
+  - Betas and shocks are calibrated assumptions, not predictions. This is a
+    stress test, not investment advice.
+
+--------------------------------------------------------------------------------
+ NOTICE: Stress test based on macro assumptions, not investment advice.
+ Betas and shocks are reference calibrations, not predictions of future returns.
+================================================================================
