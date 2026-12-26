@@ -31,15 +31,21 @@ Improvements we plan to add, in priority order. Each one has a short note on how
 
 ### 3. Calibration follow-ups
 
-- [ ] Resolved. PR: _pending_
+- [ ] Resolved. PR: _pending_ (in progress: [#17](https://github.com/tizianno/chaos-iol/pull/17))
 
-What the first calibration left open:
+What the first calibration left open. Recorded in `docs/calibration/2026-12-21.md`.
 
-- The split between `US_TECH` and `US_BROAD` for CEDEARs. QQQ and SPY move almost together (a weekly correlation of about 0.95 in the first run), so the regression cannot separate the two. It needs a constrained estimate, or the catalog split stays.
-- Gold versus commodities. In the first run GLD was barely explained by the factors, so the choice is between a documented override and a separate gold factor.
-- The false-diversification alert thresholds, reviewed with the calibrated betas. The alert on the `tech-heavy` sample stayed on, but the thresholds themselves were not reviewed.
-- The Argentine shares other than YPFD. Their `AR_SOVEREIGN` betas moved too much between windows, and the data points to an `FX_CCL` beta of about 1.0 against 0.40 to 0.80 in the catalog.
-- The tool proposes the full YPFD row, while the adopted one comes from a restricted regression. The specification should be explicit in `tools/calibrate`, so that a run reproduces it.
+Done in #17:
+
+- CEDEARs: the regression cannot separate `US_TECH` from `US_BROAD`, so the catalog adopts their total market beta, split in the proportion it already had. Seven CEDEARs pass the checks (stability across windows and R2 out of sample); NVDA, AAPL, BRKB, KO, XLP, and XLE keep their values.
+- Gold: GLD has a documented override of its `COMMODITIES` beta (0.20), because the factors do not explain it.
+- Alert thresholds: unchanged. A sensitivity analysis on four portfolio archetypes found two narrow margins, which are written down in the record.
+- The Argentine shares other than YPFD keep their catalog betas, as a recorded decision.
+
+Still open:
+
+- The tool proposes the full YPFD row, while the adopted one comes from a restricted regression (no `US_BROAD`, `FX_CCL` fixed at 1). The specification should be explicit in `tools/calibrate`, so that a run reproduces it.
+- A separate gold factor. It would change the factor list, the scenarios, the validation, and the tests, so it waits until the override proves too limited.
 
 ### 4. CLI and terminal
 
