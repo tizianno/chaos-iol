@@ -3,6 +3,7 @@ package plan
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/tizianno/chaos-iol/internal/domain"
@@ -23,6 +24,10 @@ const BetaLimit = 5.0
 // dollar regression is therefore gamma = beta_FX - 1, and beta_FX = 1 + gamma.
 // This is a first-order approximation, and the report says so.
 //
+// An Argentine share whose regressors do not include FX_CCL has its pass-through
+// fixed at 1: it follows the CCL one for one, and a devaluation alone leaves its
+// dollar value where it was.
+//
 // A beta beyond the catalog limit is cut to it, and its factor is returned in
 // clamped so that the report can show it.
 func (t Target) Betas(coef map[domain.RiskFactor]float64) (betas map[domain.RiskFactor]float64, clamped []domain.RiskFactor) {
@@ -37,6 +42,9 @@ func (t Target) Betas(coef map[domain.RiskFactor]float64) (betas map[domain.Risk
 			c = max(-BetaLimit, min(BetaLimit, c))
 		}
 		betas[f] = c
+	}
+	if t.Native == domain.ARS && !slices.Contains(t.Regressors, domain.FactorFXCCL) {
+		betas[domain.FactorFXCCL] = 1 // fixed pass-through
 	}
 	if t.Native == domain.USD {
 		betas[domain.FactorFXCCL] = 0

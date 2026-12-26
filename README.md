@@ -82,9 +82,9 @@ Authentication is a single static bearer token shared by everyone who uses the s
 
 | Tool | Result |
 | :--- | :--- |
-| `run_chaos_attack` | Worst scenario: US tech sell-off, **−22.65% (−US$ 2,265.03)**. `FALSE_DIVERSIFICATION_DETECTED` alert |
-| `find_antidote` (`CASH_INJECTION`) | #1: buy **GLD** for US$ 14,292.98 → brings the worst scenario to **−8.00%** (`XLE` and `KO` follow) |
-| `find_antidote` (`ZERO_CASH_SWAP`) | #1: sell **5 NVDA** (US$ 200 each) and buy **GLD** → partial, improves to **−19.59%** |
+| `run_chaos_attack` | Worst scenario: US tech sell-off, **−19.00% (−US$ 1,900.26)**. `FALSE_DIVERSIFICATION_DETECTED` alert |
+| `find_antidote` (`CASH_INJECTION`) | #1: buy **GLD** for US$ 13,500.12 → brings the worst scenario to **−8.00%** (`XLE` and `KO` follow) |
+| `find_antidote` (`ZERO_CASH_SWAP`) | #1: sell **5 NVDA** (US$ 200 each) and buy **GLD** → partial, improves to **−16.15%** |
 | `generate_chaos_report` | Self-contained HTML/SVG report (no JavaScript) |
 
 ---
@@ -146,7 +146,7 @@ Command-line flags take precedence over environment variables.
 
 ## Known limits and next steps
 
-* **Assumptions, partly calibrated:** betas and shocks started as sector-calibrated assumptions. A first calibration with historical data adjusted QQQ and YPFD, and cited a measured episode for four of the six scenarios; everything else is still the original assumption. What was adopted and what was left out is in [`docs/calibration/2026-12-21.md`](docs/calibration/2026-12-21.md), and the offline tool is described in [`tools/calibrate/README.md`](tools/calibrate/README.md).
+* **Assumptions, partly calibrated:** betas and shocks started as sector-calibrated assumptions. A first calibration with historical data adjusted QQQ, YPFD, the total market beta of seven CEDEARs (AMZN, DIA, GOOGL, GOGL, MELI, META, MSFT) and the gold beta of GLD, and cited a measured episode for four of the six scenarios; everything else is still the original assumption. What was adopted and what was left out is in [`docs/calibration/2026-12-21.md`](docs/calibration/2026-12-21.md), and the offline tool is described in [`tools/calibrate/README.md`](tools/calibrate/README.md).
 * **Curated catalog (35 instruments):** assets outside the catalog go through heuristics (LECAPs, `D`/`C` suffixes, FCI) or fall to `UNKNOWN` with a warning (if they exceed 20% of the invested value, the notice moves to the top). Options are not modeled because of their non-linear behavior. Some dollar species whose ticker differs from the underlying (such as `GOGLD` vs. `GOOGL`) have to be added to the catalog manually.
 * **One trade per proposal and a swap cap:** each recommendation uses a single source asset (at most 50% of a position in `ZERO_CASH_SWAP`); without quotes it returns `quantity_requires_quote: true`. In portfolios heavily concentrated in tech, hedging to −8% with `CASH_INJECTION` can require a lot of capital (using `ZERO_CASH_SWAP` bounds the amount).
 * **USD base currency:** totals are reported in USD and ARS, but the ranking and the `tau` target are evaluated in USD.

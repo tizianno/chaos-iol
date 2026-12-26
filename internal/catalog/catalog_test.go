@@ -47,24 +47,24 @@ func TestLoad_RealEmbeddedFiles(t *testing.T) {
 		scenarioMap[s.ID] = s
 	}
 
-	// GLD in us_tech_crash: 0.9 * 0.03 + 0.05 * (-0.09) = 0.027 - 0.0045 = +0.0225
+	// GLD in us_tech_crash: 0.2 * 0.03 + 0.05 * (-0.09) = 0.006 - 0.0045 = +0.0015
 	techCrash, ok := scenarioMap["us_tech_crash"]
 	if !ok {
 		t.Fatal("scenario us_tech_crash not found")
 	}
 	retTechCrash := calcReturn(gld, techCrash)
-	if math.Abs(retTechCrash-0.0225) > epsilon {
-		t.Errorf("GLD return in us_tech_crash = %v; want +0.0225", retTechCrash)
+	if math.Abs(retTechCrash-0.0015) > epsilon {
+		t.Errorf("GLD return in us_tech_crash = %v; want +0.0015", retTechCrash)
 	}
 
-	// GLD in global_stagflation: 0.9 * 0.12 + 0.05 * (-0.14) = 0.108 - 0.007 = +0.101
+	// GLD in global_stagflation: 0.2 * 0.12 + 0.05 * (-0.14) = 0.024 - 0.007 = +0.017
 	stagflation, ok := scenarioMap["global_stagflation"]
 	if !ok {
 		t.Fatal("scenario global_stagflation not found")
 	}
 	retStagflation := calcReturn(gld, stagflation)
-	if math.Abs(retStagflation-0.101) > epsilon {
-		t.Errorf("GLD return in global_stagflation = %v; want +0.101", retStagflation)
+	if math.Abs(retStagflation-0.017) > epsilon {
+		t.Errorf("GLD return in global_stagflation = %v; want +0.017", retStagflation)
 	}
 }
 
@@ -166,8 +166,8 @@ func TestResolve_ThreeLevels(t *testing.T) {
 				if p.Sensitivities[domain.FactorFXCCL] != 0 {
 					t.Errorf("MELID FX_CCL = %v, want 0", p.Sensitivities[domain.FactorFXCCL])
 				}
-				if p.Sensitivities[domain.FactorUSTech] != 1.3 {
-					t.Errorf("MELID US_TECH = %v, want 1.3", p.Sensitivities[domain.FactorUSTech])
+				if p.Sensitivities[domain.FactorUSTech] != 0.75 {
+					t.Errorf("MELID US_TECH = %v, want 0.75", p.Sensitivities[domain.FactorUSTech])
 				}
 			},
 		},
@@ -184,8 +184,8 @@ func TestResolve_ThreeLevels(t *testing.T) {
 				if p.Sensitivities[domain.FactorFXCCL] != 0 {
 					t.Errorf("GOGLD FX_CCL = %v, want 0", p.Sensitivities[domain.FactorFXCCL])
 				}
-				if p.Sensitivities[domain.FactorUSTech] != 1.1 {
-					t.Errorf("GOGLD US_TECH = %v, want 1.1", p.Sensitivities[domain.FactorUSTech])
+				if p.Sensitivities[domain.FactorUSTech] != 0.79 {
+					t.Errorf("GOGLD US_TECH = %v, want 0.79", p.Sensitivities[domain.FactorUSTech])
 				}
 			},
 		},

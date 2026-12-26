@@ -170,3 +170,24 @@ func TestReturnUSD_QQQFollowsUSTechAndNothingElse(t *testing.T) {
 		t.Errorf("ReturnUSD(QQQ, us_tech_crash) = %v; want %v", got, want)
 	}
 }
+
+// Hand-computed on the tech-heavy fixture in us_tech_crash (US_TECH -18%,
+// US_BROAD -9%): each ticker loses value * (beta_tech * 0.18 + beta_broad * 0.09).
+//
+//	NVDA  2000 * (1.45 * 0.18 + 0.25 * 0.09) = 567.00
+//	AAPL  1800 * (1.05 * 0.18 + 0.28 * 0.09) = 385.56
+//	MSFT  1800 * (0.67 * 0.18 + 0.18 * 0.09) = 246.24
+//	AMZN  1500 * (0.97 * 0.18 + 0.20 * 0.09) = 288.90
+//	GOOGL 1200 * (0.79 * 0.18 + 0.18 * 0.09) = 190.08
+//	META  1200 * (0.95 * 0.18 + 0.16 * 0.09) = 222.48
+//
+// The total is 1900.26 on a portfolio of 10000: -19.0026%. This is the number the
+// README shows for the demo.
+func TestRun_TechHeavyWorstScenarioByHand(t *testing.T) {
+	t.Parallel()
+	got := runFixture(t, "tech-heavy")
+	worst := got.Scenarios[0]
+	if worst.ID != "us_tech_crash" || worst.ImpactUSD.StringFixed(2) != "-1900.26" || !near(worst.DrawdownUSD, -0.190026) {
+		t.Errorf("Run(tech-heavy) worst = %s, %s USD, %v; want us_tech_crash, -1900.26 USD, -0.190026", worst.ID, worst.ImpactUSD.StringFixed(2), worst.DrawdownUSD)
+	}
+}

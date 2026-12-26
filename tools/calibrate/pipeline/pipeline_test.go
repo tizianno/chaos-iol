@@ -182,10 +182,8 @@ func TestRunRecoversKnownBetas(t *testing.T) {
 	t.Parallel()
 	d := newFakeData()
 	d.prices["NVDA"] = priceSeries(func(k int) float64 { return 1.4*fQQQ(k) + 0.25*fSPY(k) })
-	d.prices["GGAL"] = priceSeries(func(k int) float64 { return 0.5*fSPY(k) + 0.4*fAR(k) - 0.3*fCCL(k) })
-	d.prices["YPF"] = priceSeries(func(k int) float64 {
-		return 0.3*fDBC(k) + 0.5*fSPY(k) + 0.2*fAR(k) + 0.1*fCCL(k)
-	})
+	d.prices["GGAL"] = priceSeries(func(k int) float64 { return 0.4 * fAR(k) })
+	d.prices["YPF"] = priceSeries(func(k int) float64 { return 0.3*fDBC(k) + 0.2*fAR(k) })
 	assets := []domain.AssetProfile{
 		asset("NVDA", domain.ClassCEDEAR, domain.USD, betas{domain.FactorUSTech: 1.45}),
 		asset("GGAL", domain.ClassEquityAR, domain.ARS, betas{domain.FactorFXCCL: 1}),
@@ -197,11 +195,10 @@ func TestRunRecoversKnownBetas(t *testing.T) {
 	}
 	got := views(res)
 	assertBetas(t, "NVDA", got["NVDA"].Proposed, betas{domain.FactorUSTech: 1.4, domain.FactorUSBroad: 0.25, domain.FactorFXCCL: 0})
-	// The CCL coefficient is -0.3, so the pass-through is 1 - 0.3 = 0.7.
-	assertBetas(t, "GGAL", got["GGAL"].Proposed, betas{domain.FactorUSBroad: 0.5, domain.FactorARSovereign: 0.4, domain.FactorFXCCL: 0.7})
-	assertBetas(t, "YPFD", got["YPFD"].Proposed, betas{
-		domain.FactorCommodities: 0.3, domain.FactorUSBroad: 0.5, domain.FactorARSovereign: 0.2, domain.FactorFXCCL: 1.1,
-	})
+	// A peso share is regressed on AR_SOVEREIGN (and COMMODITIES for YPFD) only,
+	// and its FX_CCL beta is fixed at 1, with no US_BROAD.
+	assertBetas(t, "GGAL", got["GGAL"].Proposed, betas{domain.FactorARSovereign: 0.4, domain.FactorFXCCL: 1})
+	assertBetas(t, "YPFD", got["YPFD"].Proposed, betas{domain.FactorCommodities: 0.3, domain.FactorARSovereign: 0.2, domain.FactorFXCCL: 1})
 	for sym, e := range got {
 		if e.Kept || e.Windows != 3 {
 			t.Errorf("%s: kept %v, windows %d; want not kept and 3 windows", sym, e.Kept, e.Windows)
@@ -215,7 +212,7 @@ func TestRunRecoversKnownBetas(t *testing.T) {
 func TestSovereignDurationScalesTheBeta(t *testing.T) {
 	t.Parallel()
 	d := newFakeData()
-	d.prices["GGAL"] = priceSeries(func(k int) float64 { return 0.5*fSPY(k) + 0.4*fAR(k) - 0.3*fCCL(k) })
+	d.prices["GGAL"] = priceSeries(func(k int) float64 { return 0.4 * fAR(k) })
 	assets := []domain.AssetProfile{asset("GGAL", domain.ClassEquityAR, domain.ARS, betas{})}
 	for _, tt := range []struct {
 		duration float64
